@@ -1,133 +1,630 @@
 <template>
   <div class="login-page">
-    <div class="login-card">
-      <div class="login-header">
-        <div class="login-logo">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/>
-            <rect x="9" y="3" width="6" height="4" rx="1"/>
-            <path d="M9 12h6M9 16h6"/>
-          </svg>
+    <!-- Left: Brand / Visual Panel -->
+    <aside class="brand-panel">
+      <div class="brand-pattern" aria-hidden="true">
+        <div class="pattern-grid"></div>
+        <div class="pattern-glow"></div>
+      </div>
+      <div class="brand-inner">
+        <div class="brand-content">
+          <div class="brand-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/>
+              <rect x="9" y="3" width="6" height="4" rx="1"/>
+              <path d="M9 12h6M9 16h4"/>
+            </svg>
+          </div>
+          <h1 class="brand-title">Invoice Tracking System</h1>
+          <p class="brand-tagline">
+            Streamline your financial workflow pipeline with end-to-end invoice visibility,
+            role-based approvals, and enterprise-grade compliance.
+          </p>
+          <ul class="brand-features">
+            <li>
+              <span class="feature-dot"></span>
+              Domestic &amp; export transaction routing
+            </li>
+            <li>
+              <span class="feature-dot"></span>
+              Multi-stage approval workflows
+            </li>
+            <li>
+              <span class="feature-dot"></span>
+              Real-time status tracking across departments
+            </li>
+          </ul>
         </div>
-        <h1>Invoice Tracking System</h1>
-        <p>Financial Workflow Pipeline Mockup</p>
+        <p class="brand-footer">&copy; {{ currentYear }} Enterprise Financial Solutions</p>
       </div>
+    </aside>
 
-      <div class="role-grid">
-        <button
-          v-for="role in roles"
-          :key="role"
-          class="role-btn"
-          :class="{ active: selectedRole === role }"
-          @click="selectedRole = role"
-        >
-          {{ role }}
-        </button>
+    <!-- Right: Authentication Panel -->
+    <main class="auth-panel">
+      <div class="auth-container">
+        <header class="auth-header">
+          <h2>Welcome Back</h2>
+          <p>Sign in to access your workflow dashboard</p>
+        </header>
+
+        <form class="auth-form" @submit.prevent="handleLogin">
+          <div class="form-group">
+            <label for="email">Email Address</label>
+            <div class="input-wrapper" :class="{ focused: emailFocused }">
+              <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+                <polyline points="22,6 12,13 2,6"/>
+              </svg>
+              <input
+                id="email"
+                v-model="email"
+                type="email"
+                placeholder="name@company.com"
+                autocomplete="email"
+                @focus="emailFocused = true"
+                @blur="emailFocused = false"
+              />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="password">Password</label>
+            <div class="input-wrapper" :class="{ focused: passwordFocused }">
+              <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                <path d="M7 11V7a5 5 0 0110 0v4"/>
+              </svg>
+              <input
+                id="password"
+                v-model="password"
+                :type="showPassword ? 'text' : 'password'"
+                placeholder="Enter your password"
+                autocomplete="current-password"
+                @focus="passwordFocused = true"
+                @blur="passwordFocused = false"
+              />
+              <button
+                type="button"
+                class="toggle-password"
+                :aria-label="showPassword ? 'Hide password' : 'Show password'"
+                @click="showPassword = !showPassword"
+              >
+                <svg v-if="!showPassword" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                  <circle cx="12" cy="12" r="3"/>
+                </svg>
+                <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94"/>
+                  <path d="M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19"/>
+                  <line x1="1" y1="1" x2="23" y2="23"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary sign-in-btn" :disabled="!canSubmit">
+            Sign In
+          </button>
+        </form>
+
+        <div class="divider">
+          <span>or quick login as role</span>
+        </div>
+
+        <div class="role-section">
+          <p class="role-label">Select a role to explore the mockup interface</p>
+          <div class="role-grid">
+            <button
+              v-for="role in roles"
+              :key="role"
+              type="button"
+              class="role-card"
+              :class="{ active: selectedRole === role }"
+              @click="selectRole(role)"
+            >
+              <span class="role-icon" :class="`role-icon--${role.toLowerCase()}`">
+                <svg v-if="role === 'Admin'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                </svg>
+                <svg v-else-if="role === 'MSAS'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/>
+                </svg>
+                <svg v-else-if="role === 'Sales'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/>
+                </svg>
+                <svg v-else-if="role === 'SSU'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/>
+                </svg>
+                <svg v-else-if="role === 'Tax'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/>
+                </svg>
+                <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M3 21h18M3 10h18M5 6l7-3 7 3M4 10v11M20 10v11M8 14v3M12 14v3M16 14v3"/>
+                </svg>
+              </span>
+              <span class="role-name">{{ role }}</span>
+              <span class="role-desc">{{ roleDescriptions[role] }}</span>
+            </button>
+          </div>
+        </div>
+
+        <p v-if="loginError" class="login-error" role="alert">{{ loginError }}</p>
       </div>
-
-      <button class="btn btn-primary login-btn" :disabled="!selectedRole" @click="handleLogin">
-        Sign In as {{ selectedRole || '...' }}
-      </button>
-
-      <p class="login-hint">Select a role to explore the mockup interface</p>
-    </div>
+    </main>
   </div>
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import { ROLES } from '../utils/workflow'
+import { mockUsers } from '../data/mockData'
 
 const auth = useAuthStore()
 const router = useRouter()
+
+const email = ref('')
+const password = ref('')
+const showPassword = ref(false)
+const emailFocused = ref(false)
+const passwordFocused = ref(false)
 const selectedRole = ref('')
+const loginError = ref('')
+
 const roles = ROLES
+const currentYear = new Date().getFullYear()
+
+const roleDescriptions = {
+  Admin: 'System administration',
+  MSAS: 'Request & submission',
+  Sales: 'Export approvals',
+  SSU: 'Document verification',
+  Tax: 'Tax compliance review',
+  Banking: 'Payment processing',
+}
+
+const canSubmit = computed(() => email.value.trim().length > 0 && password.value.length > 0)
+
+function selectRole(role) {
+  selectedRole.value = role
+  loginError.value = ''
+  const user = mockUsers.find((u) => u.role === role)
+  if (user) {
+    email.value = user.email
+    password.value = '••••••••'
+  }
+}
 
 function handleLogin() {
-  if (auth.loginAsRole(selectedRole.value)) {
+  loginError.value = ''
+  if (auth.login(email.value.trim())) {
     router.push('/dashboard')
+    return
   }
+  loginError.value = 'Invalid email address. Select a role or use a registered mock user email.'
 }
 </script>
 
 <style scoped>
 .login-page {
+  display: flex;
   min-height: 100vh;
+}
+
+/* ── Brand Panel ── */
+.brand-panel {
+  position: relative;
+  flex: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #1e3a5f 0%, #0f2744 50%, #1a365d 100%);
-  padding: 1.5rem;
+  padding: 3rem;
+  background: linear-gradient(145deg, #0c1929 0%, #132f4c 40%, #1a3a5c 70%, #0f2744 100%);
+  color: #f1f5f9;
+  overflow: hidden;
 }
-.login-card {
-  background: white;
-  border-radius: 1rem;
-  padding: 2.5rem;
+
+.brand-pattern {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.pattern-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: linear-gradient(to bottom right, black 30%, transparent 80%);
+}
+
+.pattern-glow {
+  position: absolute;
+  top: -20%;
+  right: -10%;
+  width: 60%;
+  height: 60%;
+  background: radial-gradient(ellipse, rgba(37, 99, 235, 0.15) 0%, transparent 70%);
+}
+
+.brand-panel::before {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 40%;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.3), transparent);
+  pointer-events: none;
+}
+
+.brand-inner {
+  position: relative;
+  z-index: 1;
+  max-width: 480px;
   width: 100%;
-  max-width: 440px;
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.4);
 }
-.login-header {
+
+.brand-content {
+  max-width: 480px;
+}
+
+.brand-icon {
+  display: inline-flex;
+  padding: 0.875rem;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 0.875rem;
+  margin-bottom: 2rem;
+  backdrop-filter: blur(8px);
+}
+
+.brand-icon svg {
+  width: 2rem;
+  height: 2rem;
+  color: #93c5fd;
+}
+
+.brand-title {
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  margin-bottom: 1rem;
+}
+
+.brand-tagline {
+  font-size: 1.0625rem;
+  line-height: 1.7;
+  color: #94a3b8;
+  margin-bottom: 2.5rem;
+}
+
+.brand-features {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+.brand-features li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.9375rem;
+  color: #cbd5e1;
+}
+
+.feature-dot {
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #3b82f6;
+  box-shadow: 0 0 8px rgba(59, 130, 246, 0.6);
+}
+
+.brand-footer {
+  margin-top: 2.5rem;
+  font-size: 0.75rem;
+  color: #64748b;
+}
+
+/* ── Auth Panel ── */
+.auth-panel {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  background: #f8fafc;
+  overflow-y: auto;
+}
+
+.auth-container {
+  width: 100%;
+  max-width: 460px;
+}
+
+.auth-header {
   text-align: center;
   margin-bottom: 2rem;
 }
-.login-logo {
-  display: inline-flex;
-  padding: 1rem;
-  background: #eff6ff;
-  border-radius: 1rem;
+
+.auth-header h2 {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #111827;
+  letter-spacing: -0.025em;
+  margin-bottom: 0.5rem;
+}
+
+.auth-header p {
+  font-size: 0.9375rem;
+  color: #6b7280;
+}
+
+/* ── Form ── */
+.auth-form {
+  margin-bottom: 1.75rem;
+}
+
+.form-group {
+  margin-bottom: 1.25rem;
+}
+
+.form-group label {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #374151;
+  margin-bottom: 0.5rem;
+}
+
+.input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  background: white;
+  border: 1.5px solid #e5e7eb;
+  border-radius: 0.625rem;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.input-wrapper.focused {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.input-icon {
+  flex-shrink: 0;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin-left: 0.875rem;
+  color: #9ca3af;
+  transition: color 0.2s;
+}
+
+.input-wrapper.focused .input-icon {
+  color: #2563eb;
+}
+
+.input-wrapper input {
+  flex: 1;
+  padding: 0.75rem 0.875rem;
+  border: none;
+  background: transparent;
+  font-size: 0.9375rem;
+  color: #111827;
+  outline: none;
+}
+
+.input-wrapper input::placeholder {
+  color: #9ca3af;
+}
+
+.toggle-password {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.5rem 0.75rem;
+  border: none;
+  background: none;
+  cursor: pointer;
+  color: #9ca3af;
+  transition: color 0.15s;
+}
+
+.toggle-password:hover {
+  color: #6b7280;
+}
+
+.toggle-password svg {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.sign-in-btn {
+  width: 100%;
+  padding: 0.8125rem;
+  font-size: 0.9375rem;
+  border-radius: 0.625rem;
+  margin-top: 0.25rem;
+}
+
+/* ── Divider ── */
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.divider::before,
+.divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: #e5e7eb;
+}
+
+.divider span {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: #9ca3af;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+
+/* ── Role Cards ── */
+.role-section {
   margin-bottom: 1rem;
 }
-.login-logo svg {
-  width: 2.5rem;
-  height: 2.5rem;
-  color: #1e40af;
-}
-.login-header h1 {
-  margin: 0 0 0.5rem;
-  font-size: 1.5rem;
-  color: #111827;
-}
-.login-header p {
-  margin: 0;
+
+.role-label {
+  text-align: center;
+  font-size: 0.8125rem;
   color: #6b7280;
-  font-size: 0.875rem;
+  margin-bottom: 1rem;
 }
+
 .role-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 0.5rem;
-  margin-bottom: 1.5rem;
+  gap: 0.625rem;
 }
-.role-btn {
-  padding: 0.625rem 0.5rem;
-  border: 2px solid #e5e7eb;
-  border-radius: 0.5rem;
+
+.role-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.875rem 0.5rem;
+  border: 1.5px solid #e5e7eb;
+  border-radius: 0.75rem;
   background: white;
-  font-size: 0.8125rem;
-  font-weight: 500;
   cursor: pointer;
-  transition: all 0.15s;
-  color: #374151;
+  transition: all 0.2s;
+  text-align: center;
+  font-family: inherit;
 }
-.role-btn:hover { border-color: #93c5fd; background: #f0f9ff; }
-.role-btn.active {
+
+.role-card:hover {
+  border-color: #93c5fd;
+  background: #f8fafc;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+}
+
+.role-card.active {
   border-color: #2563eb;
   background: #eff6ff;
-  color: #1e40af;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.role-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.5rem;
+  background: #f1f5f9;
+  color: #64748b;
+  transition: all 0.2s;
+}
+
+.role-icon svg {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.role-card.active .role-icon {
+  background: #2563eb;
+  color: white;
+}
+
+.role-icon--admin { color: #7c3aed; }
+.role-icon--msas { color: #0891b2; }
+.role-icon--sales { color: #059669; }
+.role-icon--ssu { color: #d97706; }
+.role-icon--tax { color: #dc2626; }
+.role-icon--banking { color: #2563eb; }
+
+.role-card.active .role-icon--admin,
+.role-card.active .role-icon--msas,
+.role-card.active .role-icon--sales,
+.role-card.active .role-icon--ssu,
+.role-card.active .role-icon--tax,
+.role-card.active .role-icon--banking {
+  color: white;
+}
+
+.role-name {
+  font-size: 0.8125rem;
   font-weight: 600;
+  color: #111827;
 }
-.login-btn {
-  width: 100%;
-  padding: 0.75rem;
-  font-size: 1rem;
-}
-.login-hint {
-  text-align: center;
-  margin-top: 1rem;
-  font-size: 0.75rem;
+
+.role-desc {
+  font-size: 0.625rem;
   color: #9ca3af;
+  line-height: 1.3;
+}
+
+.login-error {
+  margin-top: 1rem;
+  padding: 0.75rem 1rem;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 0.5rem;
+  font-size: 0.8125rem;
+  color: #b91c1c;
+  text-align: center;
+}
+
+/* ── Responsive ── */
+@media (max-width: 1024px) {
+  .login-page {
+    flex-direction: column;
+  }
+
+  .brand-panel {
+    flex: none;
+    min-height: 280px;
+    padding: 2.5rem 2rem;
+  }
+
+  .brand-title {
+    font-size: 1.75rem;
+  }
+
+  .brand-tagline {
+    font-size: 0.9375rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .brand-features {
+    display: none;
+  }
+
+  .auth-panel {
+    flex: 1;
+    padding: 2rem 1.5rem 3rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .role-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .auth-header h2 {
+    font-size: 1.5rem;
+  }
 }
 </style>
