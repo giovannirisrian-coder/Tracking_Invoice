@@ -50,14 +50,14 @@ function createTransaction(overrides = {}) {
 }
 
 export const mockUsers = [
-  { id: '1', name: 'Ahmad Wijaya', email: 'ahmad.wijaya@company.com', role: 'Admin' },
-  { id: '2', name: 'Siti Rahayu', email: 'siti.rahayu@company.com', role: 'MSAS' },
-  { id: '3', name: 'Budi Santoso', email: 'budi.santoso@company.com', role: 'Sales' },
-  { id: '4', name: 'Dewi Lestari', email: 'dewi.lestari@company.com', role: 'SSU' },
-  { id: '5', name: 'Eko Prasetyo', email: 'eko.prasetyo@company.com', role: 'Tax' },
-  { id: '6', name: 'Fitri Handayani', email: 'fitri.handayani@company.com', role: 'Banking' },
-  { id: '7', name: 'Gita Permata', email: 'gita.permata@company.com', role: 'MSAS' },
-  { id: '8', name: 'Hendra Kusuma', email: 'hendra.kusuma@company.com', role: 'Sales' },
+  { id: '1', name: 'Ahmad Wijaya', email: 'ahmad.wijaya@company.com', role: 'Admin', status: 'Active' },
+  { id: '2', name: 'Siti Rahayu', email: 'siti.rahayu@company.com', role: 'MSAS', status: 'Active' },
+  { id: '3', name: 'Budi Santoso', email: 'budi.santoso@company.com', role: 'Sales', status: 'Active' },
+  { id: '4', name: 'Dewi Lestari', email: 'dewi.lestari@company.com', role: 'SSU', status: 'Active' },
+  { id: '5', name: 'Eko Prasetyo', email: 'eko.prasetyo@company.com', role: 'Tax', status: 'Active' },
+  { id: '6', name: 'Fitri Handayani', email: 'fitri.handayani@company.com', role: 'Banking', status: 'Active' },
+  { id: '7', name: 'Gita Permata', email: 'gita.permata@company.com', role: 'MSAS', status: 'Active' },
+  { id: '8', name: 'Hendra Kusuma', email: 'hendra.kusuma@company.com', role: 'Sales', status: 'Active' },
 ]
 
 export const mockTransactions = [

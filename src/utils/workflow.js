@@ -1,5 +1,10 @@
 export const ROLES = ['Admin', 'MSAS', 'Sales', 'SSU', 'Tax', 'Banking']
 
+export const USER_STATUS = {
+  ACTIVE: 'Active',
+  INACTIVE: 'Inactive',
+}
+
 export const STATUSES = {
   NEW: 'New',
   DRAFT: 'Draft',

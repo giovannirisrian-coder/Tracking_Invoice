@@ -164,10 +164,11 @@
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
+import { useUsersStore } from '../stores/users'
 import { ROLES } from '../utils/workflow'
-import { mockUsers } from '../data/mockData'
 
 const auth = useAuthStore()
+const usersStore = useUsersStore()
 const router = useRouter()
 
 const email = ref('')
@@ -195,7 +196,7 @@ const canSubmit = computed(() => email.value.trim().length > 0 && password.value
 function selectRole(role) {
   selectedRole.value = role
   loginError.value = ''
-  const user = mockUsers.find((u) => u.role === role)
+  const user = usersStore.users.find((u) => u.role === role)
   if (user) {
     email.value = user.email
     password.value = '••••••••'
@@ -204,8 +205,13 @@ function selectRole(role) {
 
 function handleLogin() {
   loginError.value = ''
-  if (auth.login(email.value.trim())) {
+  const result = auth.login(email.value.trim())
+  if (result.ok) {
     router.push('/dashboard')
+    return
+  }
+  if (result.reason === 'inactive') {
+    loginError.value = 'Account is inactive. Please contact your administrator.'
     return
   }
   loginError.value = 'Invalid email address. Select a role or use a registered mock user email.'

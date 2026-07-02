@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { mockUsers } from '../data/mockData'
+import { USER_STATUS } from '../utils/workflow'
 
 export const useUsersStore = defineStore('users', () => {
   const users = ref([...mockUsers])
@@ -9,12 +10,17 @@ export const useUsersStore = defineStore('users', () => {
     return users.value.find((u) => u.id === id)
   }
 
+  function getUserByEmail(email) {
+    return users.value.find((u) => u.email === email)
+  }
+
   function createUser(userData) {
     const user = {
       id: crypto.randomUUID(),
       name: userData.name,
       email: userData.email,
       role: userData.role,
+      status: USER_STATUS.ACTIVE,
     }
     users.value.push(user)
     return user
@@ -27,12 +33,5 @@ export const useUsersStore = defineStore('users', () => {
     return users.value[idx]
   }
 
-  function deleteUser(id) {
-    const idx = users.value.findIndex((u) => u.id === id)
-    if (idx === -1) return false
-    users.value.splice(idx, 1)
-    return true
-  }
-
-  return { users, getUserById, createUser, updateUser, deleteUser }
+  return { users, getUserById, getUserByEmail, createUser, updateUser }
 })

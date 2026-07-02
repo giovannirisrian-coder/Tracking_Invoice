@@ -17,23 +17,26 @@
             <th>Name</th>
             <th>Email</th>
             <th>Role</th>
+            <th>Status</th>
             <th>Actions</th>
           </tr>
         </thead>
         <tbody>
           <tr v-if="filteredUsers.length === 0">
-            <td colspan="4" class="empty-row">No users found</td>
+            <td colspan="5" class="empty-row">No users found</td>
           </tr>
           <tr v-for="user in filteredUsers" :key="user.id">
             <td>{{ user.name }}</td>
             <td>{{ user.email }}</td>
             <td><span class="role-badge">{{ user.role }}</span></td>
+            <td>
+              <span class="user-status-badge" :class="user.status === 'Active' ? 'active' : 'inactive'">
+                {{ user.status }}
+              </span>
+            </td>
             <td class="actions-cell">
               <button class="action-btn edit" title="Edit" @click="openEdit(user)">
                 <svg viewBox="0 0 20 20" fill="currentColor"><path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z"/></svg>
-              </button>
-              <button class="action-btn delete" title="Delete" @click="confirmDelete(user)">
-                <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
               </button>
             </td>
           </tr>
@@ -63,6 +66,12 @@
                 <option v-for="r in roles" :key="r" :value="r">{{ r }}</option>
               </select>
             </div>
+            <div v-if="editingUser" class="form-group">
+              <label class="form-label">Status <span class="required">*</span></label>
+              <select v-model="form.status" class="form-input" required>
+                <option v-for="s in userStatuses" :key="s" :value="s">{{ s }}</option>
+              </select>
+            </div>
             <div class="modal-footer">
               <button type="button" class="btn btn-secondary" @click="closeModal">Cancel</button>
               <button type="submit" class="btn btn-primary">{{ editingUser ? 'Update' : 'Create' }}</button>
@@ -78,16 +87,17 @@
 import { ref, computed } from 'vue'
 import { useUsersStore } from '../../stores/users'
 import SearchFilter from '../../components/common/SearchFilter.vue'
-import { ROLES } from '../../utils/workflow'
+import { ROLES, USER_STATUS } from '../../utils/workflow'
 
 const usersStore = useUsersStore()
 const roles = ROLES
+const userStatuses = [USER_STATUS.ACTIVE, USER_STATUS.INACTIVE]
 
 const search = ref('')
 const roleFilter = ref('')
 const showModal = ref(false)
 const editingUser = ref(null)
-const form = ref({ name: '', email: '', role: 'MSAS' })
+const form = ref({ name: '', email: '', role: 'MSAS', status: USER_STATUS.ACTIVE })
 
 const filteredUsers = computed(() => {
   let result = usersStore.users
@@ -105,13 +115,13 @@ const filteredUsers = computed(() => {
 
 function openCreate() {
   editingUser.value = null
-  form.value = { name: '', email: '', role: 'MSAS' }
+  form.value = { name: '', email: '', role: 'MSAS', status: USER_STATUS.ACTIVE }
   showModal.value = true
 }
 
 function openEdit(user) {
   editingUser.value = user
-  form.value = { name: user.name, email: user.email, role: user.role }
+  form.value = { name: user.name, email: user.email, role: user.role, status: user.status }
   showModal.value = true
 }
 
@@ -122,17 +132,20 @@ function closeModal() {
 
 function saveUser() {
   if (editingUser.value) {
-    usersStore.updateUser(editingUser.value.id, { ...form.value })
+    usersStore.updateUser(editingUser.value.id, {
+      name: form.value.name,
+      email: form.value.email,
+      role: form.value.role,
+      status: form.value.status,
+    })
   } else {
-    usersStore.createUser({ ...form.value })
+    usersStore.createUser({
+      name: form.value.name,
+      email: form.value.email,
+      role: form.value.role,
+    })
   }
   closeModal()
-}
-
-function confirmDelete(user) {
-  if (confirm(`Delete user "${user.name}"?`)) {
-    usersStore.deleteUser(user.id)
-  }
 }
 </script>
 
@@ -177,6 +190,15 @@ function confirmDelete(user) {
   font-size: 0.75rem;
   font-weight: 600;
 }
+.user-status-badge {
+  display: inline-block;
+  padding: 0.2rem 0.6rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.user-status-badge.active { background: #dcfce7; color: #166534; }
+.user-status-badge.inactive { background: #f3f4f6; color: #6b7280; }
 .actions-cell { display: flex; gap: 0.375rem; }
 .action-btn {
   display: flex;
@@ -190,7 +212,6 @@ function confirmDelete(user) {
 }
 .action-btn svg { width: 1rem; height: 1rem; }
 .action-btn.edit { background: #f0fdf4; color: #16a34a; }
-.action-btn.delete { background: #fef2f2; color: #dc2626; }
 .modal-overlay {
   position: fixed;
   inset: 0;

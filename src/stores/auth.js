@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-import { mockUsers } from '../data/mockData'
+import { useUsersStore } from './users'
+import { USER_STATUS } from '../utils/workflow'
 
 export const useAuthStore = defineStore('auth', () => {
   const currentUser = ref(null)
@@ -9,21 +10,29 @@ export const useAuthStore = defineStore('auth', () => {
   const userRole = computed(() => currentUser.value?.role ?? null)
 
   function login(email) {
-    const user = mockUsers.find((u) => u.email === email)
-    if (user) {
-      currentUser.value = { ...user }
-      return true
+    const usersStore = useUsersStore()
+    const user = usersStore.getUserByEmail(email)
+    if (!user) {
+      return { ok: false, reason: 'not_found' }
     }
-    return false
+    if (user.status === USER_STATUS.INACTIVE) {
+      return { ok: false, reason: 'inactive' }
+    }
+    currentUser.value = { ...user }
+    return { ok: true }
   }
 
   function loginAsRole(role) {
-    const user = mockUsers.find((u) => u.role === role)
-    if (user) {
-      currentUser.value = { ...user }
-      return true
+    const usersStore = useUsersStore()
+    const user = usersStore.users.find((u) => u.role === role)
+    if (!user) {
+      return { ok: false, reason: 'not_found' }
     }
-    return false
+    if (user.status === USER_STATUS.INACTIVE) {
+      return { ok: false, reason: 'inactive' }
+    }
+    currentUser.value = { ...user }
+    return { ok: true }
   }
 
   function logout() {
