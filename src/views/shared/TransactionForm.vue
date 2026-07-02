@@ -3,7 +3,7 @@
     <div class="form-header">
       <button class="btn btn-secondary" @click="goBack">&larr; Back</button>
       <div class="header-info">
-        <h2>{{ isMSAS ? 'Submission / Edit' : 'Approval Form' }} — {{ transaction.salesOrder }}</h2>
+        <h2>{{ formTitle }} — {{ transaction.salesOrder }}</h2>
         <StatusBadge :status="form.status" />
       </div>
     </div>
@@ -119,14 +119,22 @@
       <!-- Action Buttons -->
       <div class="form-actions">
         <template v-if="isMSAS">
-          <button type="button" class="btn btn-secondary" @click="saveDraft">Save as Draft</button>
+          <button
+            v-if="showSaveAsDraft"
+            type="button"
+            class="btn btn-secondary"
+            @click="saveDraft"
+          >
+            Save as Draft
+          </button>
           <button type="button" class="btn btn-primary" @click="submitMSAS">Submit</button>
         </template>
         <template v-else-if="showApprovalActions">
           <button type="button" class="btn btn-primary" @click="showModal = true">Approval</button>
         </template>
-        <template v-else-if="canEditSSU1 || canEditTax || canEditBanking">
-          <button type="button" class="btn btn-primary" @click="saveAndContinue">Save</button>
+        <template v-else-if="showFormSubmit">
+          <button type="button" class="btn btn-secondary" @click="showModal = true">Need Review</button>
+          <button type="button" class="btn btn-primary" @click="submitAndAdvance">Submit</button>
         </template>
       </div>
     </form>
@@ -182,6 +190,19 @@ watch(transaction, (tx) => {
 const role = computed(() => auth.userRole)
 const isMSAS = computed(() => role.value === 'MSAS')
 
+const formTitle = computed(() => {
+  if (!isMSAS.value) return 'Approval Form'
+  const status = transaction.value?.status
+  if (status === STATUSES.NEW) return 'Submission'
+  if (status === STATUSES.DRAFT || status === STATUSES.NEED_REVIEW) return 'Edit'
+  return 'Submission / Edit'
+})
+
+const showSaveAsDraft = computed(() => {
+  const status = transaction.value?.status
+  return status === STATUSES.NEW || status === STATUSES.DRAFT
+})
+
 const canEditMSAS = computed(() => isMSAS.value)
 const canEditSSU1 = computed(() => {
   if (role.value !== 'SSU') return false
@@ -213,10 +234,12 @@ const showApprovalActions = computed(() => {
     return canRoleActOnTransaction('SSU', transaction.value)
   }
   if (role.value === 'Sales') return canRoleActOnTransaction('Sales', transaction.value)
-  if (role.value === 'Tax') return canRoleActOnTransaction('Tax', transaction.value)
-  if (role.value === 'Banking') return canRoleActOnTransaction('Banking', transaction.value)
   return false
 })
+
+const showFormSubmit = computed(() =>
+  canEditSSU1.value || canEditTax.value || canEditBanking.value
+)
 
 const sapFields = [
   { key: 'salesOrder', label: 'Sales Order' },
@@ -275,8 +298,14 @@ function submitMSAS() {
   router.push('/my-request')
 }
 
-function saveAndContinue() {
+function submitAndAdvance() {
   txStore.updateTransaction(transaction.value.id, getFormData())
+  txStore.processApproval(transaction.value.id, {
+    role: role.value,
+    decision: 'Approve',
+    comment: '',
+    correction: null,
+  })
   router.push('/my-approval')
 }
 

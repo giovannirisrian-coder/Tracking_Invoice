@@ -125,6 +125,7 @@ import {
   canRoleActOnTransaction,
   getStageLabel,
   isSSUReadOnlyStage,
+  WORKFLOW_STAGES,
 } from '../../utils/workflow'
 
 const route = useRoute()
@@ -143,10 +144,15 @@ const stageLabel = computed(() => {
 const showApprovalButton = computed(() => {
   if (!transaction.value) return false
   const role = auth.userRole
-  if (role === 'SSU' && isSSUReadOnlyStage(transaction.value)) {
-    return canRoleActOnTransaction('SSU', transaction.value)
-  }
-  return canRoleActOnTransaction(role, transaction.value)
+  if (!canRoleActOnTransaction(role, transaction.value)) return false
+
+  // Form-based stages: approval must be done via the Edit form Submit action
+  if (role === 'Tax' || role === 'Banking') return false
+  if (role === 'SSU' && transaction.value.workflowStage === WORKFLOW_STAGES.SSU1) return false
+
+  if (role === 'SSU' && isSSUReadOnlyStage(transaction.value)) return true
+  if (role === 'Sales') return true
+  return false
 })
 
 const sapFields = [

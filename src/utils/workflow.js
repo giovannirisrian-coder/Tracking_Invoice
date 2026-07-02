@@ -200,7 +200,7 @@ export function canMSEdit(transaction) {
 
 export function canRoleEdit(role, transaction) {
   if (role === 'MSAS') return canMSEdit(transaction)
-  if (role === 'Sales') return canRoleActOnTransaction('Sales', transaction)
+  if (role === 'Sales') return false
   if (role === 'Tax') return canRoleActOnTransaction('Tax', transaction)
   if (role === 'Banking') return canRoleActOnTransaction('Banking', transaction)
   if (role === 'SSU') {
