@@ -1,10 +1,66 @@
 <template>
   <div v-if="transaction" class="transaction-form">
-    <div class="form-header">
-      <button class="btn btn-secondary" @click="goBack">&larr; Back</button>
-      <div class="header-info">
-        <h2>{{ formTitle }} — {{ transaction.salesOrder }}</h2>
-        <StatusBadge :status="form.status" />
+    <div class="form-sticky-top">
+      <div class="form-header">
+        <button class="btn btn-secondary" @click="goBack">&larr; Back</button>
+        <div class="header-info">
+          <h2>{{ formTitle }} — {{ transaction.salesOrder }}</h2>
+          <StatusBadge :status="form.status" />
+        </div>
+      </div>
+
+      <div v-if="hasFormActions" class="form-actions">
+        <template v-if="isMSAS">
+          <button
+            v-if="showSaveAsDraft"
+            type="button"
+            class="btn btn-secondary"
+            @click="saveDraft"
+          >
+            Save as Draft
+          </button>
+          <button type="button" class="btn btn-primary" @click="submitMSAS">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+            Submit
+          </button>
+        </template>
+        <template v-else-if="showApprovalActions">
+          <button type="button" class="btn btn-primary" @click="showModal = true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>
+              <path d="m9 12 2 2 4-4"/>
+            </svg>
+            Verify
+          </button>
+        </template>
+        <template v-else-if="showBankingApprovalOnly">
+          <button type="button" class="btn btn-primary" @click="showModal = true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect width="8" height="4" x="8" y="2" rx="1" ry="1"/>
+              <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>
+              <path d="m9 14 2 2 4-4"/>
+            </svg>
+            Approve
+          </button>
+        </template>
+        <template v-else-if="showSubmitOnly">
+          <button type="button" class="btn btn-primary" @click="submitAndAdvance">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+            Submit
+          </button>
+        </template>
+        <template v-else-if="showFormSubmit">
+          <button type="button" class="btn btn-secondary" @click="showModal = true">Need Review</button>
+          <button type="button" class="btn btn-primary" @click="submitAndAdvance">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+            Submit
+          </button>
+        </template>
+      </div>
+
+      <div v-if="isSSUReadOnly" class="verify-notice">
+        <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/></svg>
+        <span>This is a verify-only stage ({{ ssuSubStage }}). Review the data below, then use the Verify button above.</span>
       </div>
     </div>
 
@@ -110,39 +166,6 @@
         </div>
       </section>
 
-      <!-- SSU Read-only verify notice -->
-      <div v-if="isSSUReadOnly" class="verify-notice">
-        <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/></svg>
-        <span>This is a verify-only stage ({{ ssuSubStage }}). Review the data and use the Approval button below.</span>
-      </div>
-
-      <!-- Action Buttons -->
-      <div class="form-actions">
-        <template v-if="isMSAS">
-          <button
-            v-if="showSaveAsDraft"
-            type="button"
-            class="btn btn-secondary"
-            @click="saveDraft"
-          >
-            Save as Draft
-          </button>
-          <button type="button" class="btn btn-primary" @click="submitMSAS">Submit</button>
-        </template>
-        <template v-else-if="showApprovalActions">
-          <button type="button" class="btn btn-primary" @click="showModal = true">Approval</button>
-        </template>
-        <template v-else-if="showBankingApprovalOnly">
-          <button type="button" class="btn btn-primary" @click="showModal = true">Approval</button>
-        </template>
-        <template v-else-if="showSubmitOnly">
-          <button type="button" class="btn btn-primary" @click="submitAndAdvance">Submit</button>
-        </template>
-        <template v-else-if="showFormSubmit">
-          <button type="button" class="btn btn-secondary" @click="showModal = true">Need Review</button>
-          <button type="button" class="btn btn-primary" @click="submitAndAdvance">Submit</button>
-        </template>
-      </div>
     </form>
 
     <ApprovalModal
@@ -270,6 +293,14 @@ const showFormSubmit = computed(() =>
   !showBankingApprovalOnly.value
 )
 
+const hasFormActions = computed(() =>
+  isMSAS.value ||
+  showApprovalActions.value ||
+  showBankingApprovalOnly.value ||
+  showSubmitOnly.value ||
+  showFormSubmit.value
+)
+
 const sapFields = [
   { key: 'salesOrder', label: 'Sales Order' },
   { key: 'orderDate', label: 'Order Date' },
@@ -358,11 +389,20 @@ function goBack() {
 </script>
 
 <style scoped>
+.form-sticky-top {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: #f8fafc;
+  padding-bottom: 1rem;
+  margin-bottom: 0.5rem;
+  border-bottom: 1px solid #e5e7eb;
+}
 .form-header {
   display: flex;
   align-items: flex-start;
   gap: 1rem;
-  margin-bottom: 1.5rem;
+  margin-bottom: 0;
   flex-wrap: wrap;
 }
 .header-info { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
@@ -423,7 +463,7 @@ function goBack() {
   background: #fffbeb;
   border: 1px solid #fde68a;
   border-radius: 0.5rem;
-  margin-bottom: 1rem;
+  margin-top: 0.75rem;
   font-size: 0.875rem;
   color: #92400e;
 }
@@ -433,7 +473,11 @@ function goBack() {
   justify-content: flex-end;
   gap: 0.75rem;
   margin-top: 1rem;
-  padding-top: 1rem;
+  padding-top: 0.75rem;
+}
+.form-actions .btn svg {
+  width: 1rem;
+  height: 1rem;
 }
 .not-found { text-align: center; padding: 3rem; }
 </style>

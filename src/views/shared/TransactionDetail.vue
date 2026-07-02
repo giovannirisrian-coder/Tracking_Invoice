@@ -1,16 +1,35 @@
 <template>
   <div v-if="transaction" class="transaction-detail">
-    <div class="detail-header">
-      <div class="header-left">
-        <button class="btn btn-secondary back-btn" @click="goBack">&larr; Back</button>
-        <div>
-          <h2>{{ transaction.salesOrder }}</h2>
-          <p class="subtitle">{{ transaction.customer }}</p>
+    <div class="detail-sticky-top">
+      <div class="detail-header">
+        <div class="header-left">
+          <button class="btn btn-secondary back-btn" @click="goBack">&larr; Back</button>
+          <div>
+            <h2>{{ transaction.salesOrder }}</h2>
+            <p class="subtitle">{{ transaction.customer }}</p>
+          </div>
+        </div>
+        <div class="header-right">
+          <StatusBadge :status="transaction.status" />
+          <span class="stage-badge">{{ stageLabel }}</span>
         </div>
       </div>
-      <div class="header-right">
-        <StatusBadge :status="transaction.status" />
-        <span class="stage-badge">{{ stageLabel }}</span>
+
+      <div v-if="showApprovalButton" class="detail-actions">
+        <button class="btn btn-primary" @click="showModal = true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <template v-if="isVerifyAction">
+              <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>
+              <path d="m9 12 2 2 4-4"/>
+            </template>
+            <template v-else>
+              <rect width="8" height="4" x="8" y="2" rx="1" ry="1"/>
+              <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>
+              <path d="m9 14 2 2 4-4"/>
+            </template>
+          </svg>
+          {{ actionButtonLabel }}
+        </button>
       </div>
     </div>
 
@@ -95,10 +114,6 @@
       </section>
     </div>
 
-    <div v-if="showApprovalButton" class="detail-actions">
-      <button class="btn btn-primary" @click="showModal = true">Approval</button>
-    </div>
-
     <ApprovalModal
       :show="showModal"
       :title="`Approval - ${transaction.salesOrder}`"
@@ -153,6 +168,16 @@ const showApprovalButton = computed(() => {
   if (role === 'SSU' && isSSUReadOnlyStage(transaction.value)) return true
   if (role === 'Sales') return true
   return false
+})
+
+const isVerifyAction = computed(() =>
+  auth.userRole === 'SSU' && isSSUReadOnlyStage(transaction.value)
+)
+
+const actionButtonLabel = computed(() => {
+  if (isVerifyAction.value) return 'Verify'
+  if (auth.userRole === 'Sales') return 'Approve'
+  return 'Approval'
 })
 
 const sapFields = [
@@ -213,11 +238,20 @@ function handleApproval({ decision, comment, correction }) {
 </script>
 
 <style scoped>
+.detail-sticky-top {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: #f8fafc;
+  padding-bottom: 1rem;
+  margin-bottom: 0.5rem;
+  border-bottom: 1px solid #e5e7eb;
+}
 .detail-header {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  margin-bottom: 1.5rem;
+  margin-bottom: 0;
   flex-wrap: wrap;
   gap: 1rem;
 }
@@ -295,6 +329,11 @@ function handleApproval({ decision, comment, correction }) {
   justify-content: flex-end;
   gap: 0.75rem;
   margin-top: 1rem;
+  padding-top: 0.75rem;
+}
+.detail-actions .btn svg {
+  width: 1rem;
+  height: 1rem;
 }
 .not-found { text-align: center; padding: 3rem; }
 </style>
