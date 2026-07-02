@@ -1,0 +1,232 @@
+<template>
+  <div class="user-management">
+    <div class="page-actions">
+      <button class="btn btn-primary" @click="openCreate">+ Create User</button>
+    </div>
+
+    <SearchFilter
+      v-model:search="search"
+      v-model:role-filter="roleFilter"
+      :role-options="roles"
+    />
+
+    <div class="table-container">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Role</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-if="filteredUsers.length === 0">
+            <td colspan="4" class="empty-row">No users found</td>
+          </tr>
+          <tr v-for="user in filteredUsers" :key="user.id">
+            <td>{{ user.name }}</td>
+            <td>{{ user.email }}</td>
+            <td><span class="role-badge">{{ user.role }}</span></td>
+            <td class="actions-cell">
+              <button class="action-btn edit" title="Edit" @click="openEdit(user)">
+                <svg viewBox="0 0 20 20" fill="currentColor"><path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z"/></svg>
+              </button>
+              <button class="action-btn delete" title="Delete" @click="confirmDelete(user)">
+                <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <Teleport to="body">
+      <div v-if="showModal" class="modal-overlay" @click.self="closeModal">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h3>{{ editingUser ? 'Edit User' : 'Create User' }}</h3>
+            <button class="close-btn" @click="closeModal">&times;</button>
+          </div>
+          <form @submit.prevent="saveUser" class="modal-body">
+            <div class="form-group">
+              <label class="form-label">Name <span class="required">*</span></label>
+              <input v-model="form.name" class="form-input" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Email <span class="required">*</span></label>
+              <input v-model="form.email" type="email" class="form-input" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Role <span class="required">*</span></label>
+              <select v-model="form.role" class="form-input" required>
+                <option v-for="r in roles" :key="r" :value="r">{{ r }}</option>
+              </select>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-secondary" @click="closeModal">Cancel</button>
+              <button type="submit" class="btn btn-primary">{{ editingUser ? 'Update' : 'Create' }}</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </Teleport>
+  </div>
+</template>
+
+<script setup>
+import { ref, computed } from 'vue'
+import { useUsersStore } from '../../stores/users'
+import SearchFilter from '../../components/common/SearchFilter.vue'
+import { ROLES } from '../../utils/workflow'
+
+const usersStore = useUsersStore()
+const roles = ROLES
+
+const search = ref('')
+const roleFilter = ref('')
+const showModal = ref(false)
+const editingUser = ref(null)
+const form = ref({ name: '', email: '', role: 'MSAS' })
+
+const filteredUsers = computed(() => {
+  let result = usersStore.users
+  if (roleFilter.value) {
+    result = result.filter((u) => u.role === roleFilter.value)
+  }
+  if (search.value) {
+    const q = search.value.toLowerCase()
+    result = result.filter(
+      (u) => u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q)
+    )
+  }
+  return result
+})
+
+function openCreate() {
+  editingUser.value = null
+  form.value = { name: '', email: '', role: 'MSAS' }
+  showModal.value = true
+}
+
+function openEdit(user) {
+  editingUser.value = user
+  form.value = { name: user.name, email: user.email, role: user.role }
+  showModal.value = true
+}
+
+function closeModal() {
+  showModal.value = false
+  editingUser.value = null
+}
+
+function saveUser() {
+  if (editingUser.value) {
+    usersStore.updateUser(editingUser.value.id, { ...form.value })
+  } else {
+    usersStore.createUser({ ...form.value })
+  }
+  closeModal()
+}
+
+function confirmDelete(user) {
+  if (confirm(`Delete user "${user.name}"?`)) {
+    usersStore.deleteUser(user.id)
+  }
+}
+</script>
+
+<style scoped>
+.page-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 1rem;
+}
+.table-container {
+  background: white;
+  border-radius: 0.75rem;
+  border: 1px solid #e5e7eb;
+  overflow-x: auto;
+}
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+.data-table th {
+  background: #f9fafb;
+  padding: 0.75rem 1rem;
+  text-align: left;
+  font-weight: 600;
+  color: #374151;
+  border-bottom: 1px solid #e5e7eb;
+}
+.data-table td {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid #f3f4f6;
+  color: #4b5563;
+}
+.data-table tbody tr:hover { background: #f9fafb; }
+.empty-row { text-align: center; padding: 2rem !important; color: #9ca3af; }
+.role-badge {
+  display: inline-block;
+  padding: 0.2rem 0.6rem;
+  background: #eff6ff;
+  color: #1e40af;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.actions-cell { display: flex; gap: 0.375rem; }
+.action-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border: none;
+  border-radius: 0.375rem;
+  cursor: pointer;
+}
+.action-btn svg { width: 1rem; height: 1rem; }
+.action-btn.edit { background: #f0fdf4; color: #16a34a; }
+.action-btn.delete { background: #fef2f2; color: #dc2626; }
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 1rem;
+}
+.modal-content {
+  background: white;
+  border-radius: 0.75rem;
+  width: 100%;
+  max-width: 440px;
+}
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1.25rem 1.5rem;
+  border-bottom: 1px solid #e5e7eb;
+}
+.modal-header h3 { margin: 0; font-size: 1.125rem; }
+.close-btn { background: none; border: none; font-size: 1.5rem; cursor: pointer; color: #6b7280; }
+.modal-body { padding: 1.5rem; }
+.modal-footer { display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1rem; }
+.form-group { margin-bottom: 1rem; }
+.form-label { display: block; font-size: 0.875rem; font-weight: 500; margin-bottom: 0.375rem; }
+.required { color: #ef4444; }
+.form-input {
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #d1d5db;
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+}
+.form-input:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,0.1); }
+</style>

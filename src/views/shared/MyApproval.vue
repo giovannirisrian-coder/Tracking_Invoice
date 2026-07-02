@@ -1,0 +1,68 @@
+<template>
+  <TransactionTable
+    :rows="filteredTransactions"
+    :edit-checker="canEdit"
+    @view="goToDetail"
+    @edit="goToEdit"
+  />
+</template>
+
+<script setup>
+import { computed } from 'vue'
+import { useRouter } from 'vue-router'
+import { useAuthStore } from '../../stores/auth'
+import { useTransactionsStore } from '../../stores/transactions'
+import TransactionTable from '../../components/common/TransactionTable.vue'
+import {
+  canRoleActOnTransaction,
+  canRoleEdit,
+  WORKFLOW_STAGES,
+} from '../../utils/workflow'
+
+const router = useRouter()
+const auth = useAuthStore()
+const txStore = useTransactionsStore()
+
+const filteredTransactions = computed(() => {
+  const role = auth.userRole
+  return txStore.transactions.filter((tx) => {
+    if (role === 'Sales') {
+      return tx.workflowStage === WORKFLOW_STAGES.SALES ||
+        (tx.workflowStage === WORKFLOW_STAGES.PARALLEL && tx.pendingApprovals.includes('sales')) ||
+        tx.approvalHistory?.some((h) => h.role === 'Sales')
+    }
+    if (role === 'SSU') {
+      return [
+        WORKFLOW_STAGES.SSU0,
+        WORKFLOW_STAGES.SSU1,
+        WORKFLOW_STAGES.SSU2,
+        WORKFLOW_STAGES.PARALLEL,
+      ].includes(tx.workflowStage) ||
+        (tx.status === 'Need Review' && tx.workflowStage === WORKFLOW_STAGES.SSU1) ||
+        tx.approvalHistory?.some((h) => h.role === 'SSU')
+    }
+    if (role === 'Tax') {
+      return tx.workflowStage === WORKFLOW_STAGES.TAX ||
+        tx.approvalHistory?.some((h) => h.role === 'Tax')
+    }
+    if (role === 'Banking') {
+      return tx.workflowStage === WORKFLOW_STAGES.BANKING ||
+        tx.workflowStage === WORKFLOW_STAGES.COMPLETED ||
+        tx.approvalHistory?.some((h) => h.role === 'Banking')
+    }
+    return true
+  })
+})
+
+function canEdit(row) {
+  return canRoleEdit(auth.userRole, row)
+}
+
+function goToDetail(row) {
+  router.push(`/transaction/${row.id}`)
+}
+
+function goToEdit(row) {
+  router.push(`/transaction/${row.id}/edit`)
+}
+</script>

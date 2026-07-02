@@ -1,0 +1,381 @@
+<template>
+  <div v-if="transaction" class="transaction-form">
+    <div class="form-header">
+      <button class="btn btn-secondary" @click="goBack">&larr; Back</button>
+      <div class="header-info">
+        <h2>{{ isMSAS ? 'Submission / Edit' : 'Approval Form' }} — {{ transaction.salesOrder }}</h2>
+        <StatusBadge :status="form.status" />
+      </div>
+    </div>
+
+    <form @submit.prevent="handleSubmit">
+      <!-- SAP Data (Read-only) -->
+      <section class="form-section">
+        <h3>SAP Data <span class="readonly-tag">Read-only</span></h3>
+        <div class="form-grid">
+          <div v-for="field in sapFields" :key="field.key" class="form-field">
+            <label>{{ field.label }}</label>
+            <input :value="formatSapField(field.key)" readonly class="form-input readonly" />
+          </div>
+        </div>
+      </section>
+
+      <!-- MSAS File Uploads -->
+      <section v-if="showMSASSection" class="form-section">
+        <h3>MSAS Inputs</h3>
+        <div class="form-grid cols-2">
+          <FileUpload
+            v-for="file in fileFields"
+            :key="file.key"
+            v-model="form.files[file.key]"
+            :label="file.label"
+            :disabled="!canEditMSAS"
+          />
+        </div>
+      </section>
+
+      <!-- SSU I Inputs -->
+      <section v-if="showSSU1Section" class="form-section">
+        <h3>SSU I Inputs</h3>
+        <div class="form-grid">
+          <div class="form-field">
+            <label>Readiness Status</label>
+            <select v-model="form.readinessStatus" class="form-input" :disabled="!canEditSSU1">
+              <option value="Not Ready">Not Ready</option>
+              <option value="Ready">Ready</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label>Bottleneck</label>
+            <input v-model="form.bottleneck" class="form-input" :disabled="!canEditSSU1" />
+          </div>
+          <div class="form-field">
+            <label>Invoice Number</label>
+            <input v-model="form.invoiceNumber" class="form-input" :disabled="!canEditSSU1" />
+          </div>
+          <div class="form-field">
+            <label>Invoice Date</label>
+            <input v-model="form.invoiceDate" type="date" class="form-input" :disabled="!canEditSSU1" />
+          </div>
+          <div class="form-field">
+            <label>Currency</label>
+            <select v-model="form.currency" class="form-input" :disabled="!canEditSSU1">
+              <option value="IDR">IDR</option>
+              <option value="USD">USD</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label>Transaction Type</label>
+            <input :value="form.transactionType" readonly class="form-input readonly" />
+          </div>
+          <div class="form-field">
+            <label>Invoice Value</label>
+            <input
+              v-model.number="form.invoiceValue"
+              type="number"
+              class="form-input"
+              :disabled="!canEditSSU1"
+            />
+          </div>
+        </div>
+      </section>
+
+      <!-- Tax Inputs -->
+      <section v-if="showTaxSection" class="form-section">
+        <h3>Tax Inputs</h3>
+        <FileUpload
+          v-model="form.requestToTax"
+          label="Request to Tax"
+          :disabled="!canEditTax"
+        />
+      </section>
+
+      <!-- Banking Inputs -->
+      <section v-if="showBankingSection" class="form-section">
+        <h3>Banking Inputs</h3>
+        <div class="form-grid">
+          <FileUpload
+            v-model="form.bankingAttachment"
+            label="Banking Attachment"
+            :disabled="!canEditBanking"
+          />
+          <div class="form-field">
+            <label>Clearing Incoming Status</label>
+            <input
+              :value="form.clearingIncomingStatus || 'Auto (on Approve)'"
+              readonly
+              class="form-input readonly"
+            />
+          </div>
+        </div>
+      </section>
+
+      <!-- SSU Read-only verify notice -->
+      <div v-if="isSSUReadOnly" class="verify-notice">
+        <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/></svg>
+        <span>This is a verify-only stage ({{ ssuSubStage }}). Review the data and use the Approval button below.</span>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="form-actions">
+        <template v-if="isMSAS">
+          <button type="button" class="btn btn-secondary" @click="saveDraft">Save as Draft</button>
+          <button type="button" class="btn btn-primary" @click="submitMSAS">Submit</button>
+        </template>
+        <template v-else-if="showApprovalActions">
+          <button type="button" class="btn btn-primary" @click="showModal = true">Approval</button>
+        </template>
+        <template v-else-if="canEditSSU1 || canEditTax || canEditBanking">
+          <button type="button" class="btn btn-primary" @click="saveAndContinue">Save</button>
+        </template>
+      </div>
+    </form>
+
+    <ApprovalModal
+      :show="showModal"
+      :title="`Approval - ${transaction.salesOrder}`"
+      :show-correction="auth.userRole === 'Banking'"
+      @close="showModal = false"
+      @submit="handleApproval"
+    />
+  </div>
+  <div v-else class="not-found">
+    <p>Transaction not found</p>
+    <button class="btn btn-secondary" @click="goBack">Go Back</button>
+  </div>
+</template>
+
+<script setup>
+import { ref, computed, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useAuthStore } from '../../stores/auth'
+import { useTransactionsStore } from '../../stores/transactions'
+import StatusBadge from '../../components/common/StatusBadge.vue'
+import FileUpload from '../../components/common/FileUpload.vue'
+import ApprovalModal from '../../components/common/ApprovalModal.vue'
+import { formatNumber, formatDate } from '../../utils/formatters'
+import {
+  deriveTransactionType,
+  canRoleActOnTransaction,
+  isSSUReadOnlyStage,
+  getSSUSubStage,
+  WORKFLOW_STAGES,
+  STATUSES,
+} from '../../utils/workflow'
+
+const route = useRoute()
+const router = useRouter()
+const auth = useAuthStore()
+const txStore = useTransactionsStore()
+const showModal = ref(false)
+
+const transaction = computed(() => txStore.getById(route.params.id))
+
+const form = ref({})
+
+watch(transaction, (tx) => {
+  if (tx) {
+    form.value = JSON.parse(JSON.stringify(tx))
+  }
+}, { immediate: true })
+
+const role = computed(() => auth.userRole)
+const isMSAS = computed(() => role.value === 'MSAS')
+
+const canEditMSAS = computed(() => isMSAS.value)
+const canEditSSU1 = computed(() => {
+  if (role.value !== 'SSU') return false
+  if (transaction.value?.status === STATUSES.NEED_REVIEW &&
+      transaction.value?.workflowStage === WORKFLOW_STAGES.SSU1) return true
+  return transaction.value?.workflowStage === WORKFLOW_STAGES.SSU1
+})
+const canEditTax = computed(() => role.value === 'Tax' && transaction.value?.workflowStage === WORKFLOW_STAGES.TAX)
+const canEditBanking = computed(() => role.value === 'Banking' && transaction.value?.workflowStage === WORKFLOW_STAGES.BANKING)
+
+const isSSUReadOnly = computed(() => role.value === 'SSU' && isSSUReadOnlyStage(transaction.value))
+const ssuSubStage = computed(() => getSSUSubStage(transaction.value))
+
+const showMSASSection = computed(() => isMSAS.value || true)
+const showSSU1Section = computed(() =>
+  canEditSSU1.value || isSSUReadOnly.value || role.value === 'SSU' ||
+  [WORKFLOW_STAGES.SSU1, WORKFLOW_STAGES.TAX, WORKFLOW_STAGES.SSU2, WORKFLOW_STAGES.BANKING, WORKFLOW_STAGES.COMPLETED].includes(transaction.value?.workflowStage)
+)
+const showTaxSection = computed(() =>
+  canEditTax.value || [WORKFLOW_STAGES.TAX, WORKFLOW_STAGES.SSU2, WORKFLOW_STAGES.BANKING, WORKFLOW_STAGES.COMPLETED].includes(transaction.value?.workflowStage)
+)
+const showBankingSection = computed(() =>
+  canEditBanking.value || [WORKFLOW_STAGES.BANKING, WORKFLOW_STAGES.COMPLETED].includes(transaction.value?.workflowStage)
+)
+
+const showApprovalActions = computed(() => {
+  if (!transaction.value) return false
+  if (role.value === 'SSU' && isSSUReadOnlyStage(transaction.value)) {
+    return canRoleActOnTransaction('SSU', transaction.value)
+  }
+  if (role.value === 'Sales') return canRoleActOnTransaction('Sales', transaction.value)
+  if (role.value === 'Tax') return canRoleActOnTransaction('Tax', transaction.value)
+  if (role.value === 'Banking') return canRoleActOnTransaction('Banking', transaction.value)
+  return false
+})
+
+const sapFields = [
+  { key: 'salesOrder', label: 'Sales Order' },
+  { key: 'orderDate', label: 'Order Date' },
+  { key: 'salesOrderValue', label: 'Sales Order Value' },
+  { key: 'customer', label: 'Customer' },
+  { key: 'processOrder', label: 'Process Order' },
+  { key: 'deliveryNumber', label: 'Delivery Number' },
+  { key: 'deliveryDate', label: 'Delivery Date' },
+  { key: 'transportOrder', label: 'Transport Order' },
+  { key: 'billOfLoadingDate', label: 'Bill of Loading Date' },
+  { key: 'giDate', label: 'GI Date' },
+  { key: 'country', label: 'Country' },
+  { key: 'countryCode', label: 'Country Code' },
+]
+
+const fileFields = [
+  { key: 'calculation', label: 'Calculation' },
+  { key: 'billOfLading', label: 'Bill of Lading' },
+  { key: 'coa', label: 'COA' },
+  { key: 'cow', label: 'COW' },
+  { key: 'lc', label: 'LC' },
+  { key: 'others', label: 'Others' },
+]
+
+function formatSapField(key) {
+  const val = form.value[key]
+  if (val == null || val === '') return '-'
+  if (key === 'salesOrderValue') return formatNumber(val)
+  if (key.includes('Date')) return formatDate(val)
+  return val
+}
+
+function getFormData() {
+  return {
+    files: { ...form.value.files },
+    readinessStatus: form.value.readinessStatus,
+    bottleneck: form.value.bottleneck,
+    invoiceNumber: form.value.invoiceNumber,
+    invoiceDate: form.value.invoiceDate,
+    currency: form.value.currency,
+    transactionType: deriveTransactionType(form.value.countryCode),
+    invoiceValue: form.value.invoiceValue,
+    requestToTax: form.value.requestToTax,
+    bankingAttachment: form.value.bankingAttachment,
+  }
+}
+
+function saveDraft() {
+  txStore.saveDraft(transaction.value.id, getFormData())
+  router.push('/my-request')
+}
+
+function submitMSAS() {
+  txStore.submitFromMSAS(transaction.value.id, getFormData())
+  router.push('/my-request')
+}
+
+function saveAndContinue() {
+  txStore.updateTransaction(transaction.value.id, getFormData())
+  router.push('/my-approval')
+}
+
+function handleApproval({ decision, comment, correction }) {
+  if (canEditTax.value || canEditBanking.value || canEditSSU1.value) {
+    txStore.updateTransaction(transaction.value.id, getFormData())
+  }
+  txStore.processApproval(transaction.value.id, {
+    role: role.value,
+    decision,
+    comment,
+    correction,
+  })
+  showModal.value = false
+  router.push('/my-approval')
+}
+
+function goBack() {
+  router.back()
+}
+</script>
+
+<style scoped>
+.form-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+  flex-wrap: wrap;
+}
+.header-info { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.header-info h2 { margin: 0; font-size: 1.25rem; }
+.form-section {
+  background: white;
+  border-radius: 0.75rem;
+  border: 1px solid #e5e7eb;
+  padding: 1.25rem 1.5rem;
+  margin-bottom: 1rem;
+}
+.form-section h3 {
+  margin: 0 0 1rem;
+  font-size: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.readonly-tag {
+  font-size: 0.6875rem;
+  font-weight: 500;
+  padding: 0.15rem 0.5rem;
+  background: #f3f4f6;
+  color: #6b7280;
+  border-radius: 0.25rem;
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 1rem;
+}
+.form-grid.cols-2 {
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+}
+.form-field label {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: #374151;
+  margin-bottom: 0.375rem;
+}
+.form-input {
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #d1d5db;
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  font-family: inherit;
+}
+.form-input:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,0.1); }
+.form-input.readonly { background: #f9fafb; color: #6b7280; cursor: not-allowed; }
+.form-input:disabled { background: #f9fafb; color: #6b7280; cursor: not-allowed; }
+.verify-notice {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 0.5rem;
+  margin-bottom: 1rem;
+  font-size: 0.875rem;
+  color: #92400e;
+}
+.verify-notice svg { width: 1.25rem; height: 1.25rem; flex-shrink: 0; }
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  padding-top: 1rem;
+}
+.not-found { text-align: center; padding: 3rem; }
+</style>

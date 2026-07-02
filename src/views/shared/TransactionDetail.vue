@@ -1,0 +1,294 @@
+<template>
+  <div v-if="transaction" class="transaction-detail">
+    <div class="detail-header">
+      <div class="header-left">
+        <button class="btn btn-secondary back-btn" @click="goBack">&larr; Back</button>
+        <div>
+          <h2>{{ transaction.salesOrder }}</h2>
+          <p class="subtitle">{{ transaction.customer }}</p>
+        </div>
+      </div>
+      <div class="header-right">
+        <StatusBadge :status="transaction.status" />
+        <span class="stage-badge">{{ stageLabel }}</span>
+      </div>
+    </div>
+
+    <div class="detail-sections">
+      <section class="detail-section">
+        <h3>SAP Data <span class="readonly-tag">Read-only</span></h3>
+        <div class="field-grid">
+          <div v-for="field in sapFields" :key="field.key" class="field-item">
+            <label>{{ field.label }}</label>
+            <span>{{ formatField(field.key) }}</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="detail-section">
+        <h3>MSAS Files</h3>
+        <div class="field-grid">
+          <div v-for="file in fileFields" :key="file.key" class="field-item">
+            <label>{{ file.label }}</label>
+            <span :class="{ 'file-attached': transaction.files[file.key] }">
+              {{ transaction.files[file.key] || 'Not uploaded' }}
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <section class="detail-section">
+        <h3>SSU I Data</h3>
+        <div class="field-grid">
+          <div v-for="field in ssu1Fields" :key="field.key" class="field-item">
+            <label>{{ field.label }}</label>
+            <span>{{ formatField(field.key) }}</span>
+          </div>
+        </div>
+      </section>
+
+      <section v-if="transaction.requestToTax" class="detail-section">
+        <h3>Tax Data</h3>
+        <div class="field-grid">
+          <div class="field-item">
+            <label>Request to Tax</label>
+            <span class="file-attached">{{ transaction.requestToTax }}</span>
+          </div>
+        </div>
+      </section>
+
+      <section v-if="transaction.bankingAttachment || transaction.clearingIncomingStatus" class="detail-section">
+        <h3>Banking Data</h3>
+        <div class="field-grid">
+          <div class="field-item">
+            <label>Banking Attachment</label>
+            <span :class="{ 'file-attached': transaction.bankingAttachment }">
+              {{ transaction.bankingAttachment || 'Not uploaded' }}
+            </span>
+          </div>
+          <div class="field-item">
+            <label>Clearing Incoming Status</label>
+            <span>{{ transaction.clearingIncomingStatus || '-' }}</span>
+          </div>
+          <div v-if="transaction.correction" class="field-item">
+            <label>Correction</label>
+            <span>{{ transaction.correction }}</span>
+          </div>
+        </div>
+      </section>
+
+      <section v-if="transaction.approvalHistory?.length" class="detail-section">
+        <h3>Approval History</h3>
+        <div class="history-list">
+          <div v-for="(entry, idx) in transaction.approvalHistory" :key="idx" class="history-item">
+            <div class="history-meta">
+              <span class="history-role">{{ entry.role }}</span>
+              <span class="history-action" :class="entry.action === 'Approve' ? 'approved' : 'review'">
+                {{ entry.action }}
+              </span>
+              <span class="history-date">{{ entry.date }}</span>
+            </div>
+            <p v-if="entry.comment" class="history-comment">{{ entry.comment }}</p>
+            <p v-if="entry.correction" class="history-correction">Correction: {{ entry.correction }}</p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div v-if="showApprovalButton" class="detail-actions">
+      <button class="btn btn-primary" @click="showModal = true">Approval</button>
+    </div>
+
+    <ApprovalModal
+      :show="showModal"
+      :title="`Approval - ${transaction.salesOrder}`"
+      :show-correction="auth.userRole === 'Banking'"
+      @close="showModal = false"
+      @submit="handleApproval"
+    />
+  </div>
+  <div v-else class="not-found">
+    <p>Transaction not found</p>
+    <button class="btn btn-secondary" @click="goBack">Go Back</button>
+  </div>
+</template>
+
+<script setup>
+import { ref, computed } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useAuthStore } from '../../stores/auth'
+import { useTransactionsStore } from '../../stores/transactions'
+import StatusBadge from '../../components/common/StatusBadge.vue'
+import ApprovalModal from '../../components/common/ApprovalModal.vue'
+import { formatNumber, formatDate } from '../../utils/formatters'
+import {
+  canRoleActOnTransaction,
+  getStageLabel,
+  isSSUReadOnlyStage,
+} from '../../utils/workflow'
+
+const route = useRoute()
+const router = useRouter()
+const auth = useAuthStore()
+const txStore = useTransactionsStore()
+const showModal = ref(false)
+
+const transaction = computed(() => txStore.getById(route.params.id))
+
+const stageLabel = computed(() => {
+  if (!transaction.value) return ''
+  return getStageLabel(transaction.value.workflowStage, transaction.value.pendingApprovals)
+})
+
+const showApprovalButton = computed(() => {
+  if (!transaction.value) return false
+  const role = auth.userRole
+  if (role === 'SSU' && isSSUReadOnlyStage(transaction.value)) {
+    return canRoleActOnTransaction('SSU', transaction.value)
+  }
+  return canRoleActOnTransaction(role, transaction.value)
+})
+
+const sapFields = [
+  { key: 'salesOrder', label: 'Sales Order' },
+  { key: 'orderDate', label: 'Order Date' },
+  { key: 'salesOrderValue', label: 'Sales Order Value' },
+  { key: 'customer', label: 'Customer' },
+  { key: 'processOrder', label: 'Process Order' },
+  { key: 'deliveryNumber', label: 'Delivery Number' },
+  { key: 'deliveryDate', label: 'Delivery Date' },
+  { key: 'transportOrder', label: 'Transport Order' },
+  { key: 'billOfLoadingDate', label: 'Bill of Loading Date' },
+  { key: 'giDate', label: 'GI Date' },
+  { key: 'country', label: 'Country' },
+  { key: 'countryCode', label: 'Country Code' },
+]
+
+const fileFields = [
+  { key: 'calculation', label: 'Calculation' },
+  { key: 'billOfLading', label: 'Bill of Lading' },
+  { key: 'coa', label: 'COA' },
+  { key: 'cow', label: 'COW' },
+  { key: 'lc', label: 'LC' },
+  { key: 'others', label: 'Others' },
+]
+
+const ssu1Fields = [
+  { key: 'readinessStatus', label: 'Readiness Status' },
+  { key: 'bottleneck', label: 'Bottleneck' },
+  { key: 'invoiceNumber', label: 'Invoice Number' },
+  { key: 'invoiceDate', label: 'Invoice Date' },
+  { key: 'currency', label: 'Currency' },
+  { key: 'transactionType', label: 'Transaction Type' },
+  { key: 'invoiceValue', label: 'Invoice Value' },
+]
+
+function formatField(key) {
+  const val = transaction.value?.[key]
+  if (val == null || val === '') return '-'
+  if (key === 'salesOrderValue' || key === 'invoiceValue') return formatNumber(val)
+  if (key.includes('Date')) return formatDate(val)
+  return val
+}
+
+function goBack() {
+  router.back()
+}
+
+function handleApproval({ decision, comment, correction }) {
+  txStore.processApproval(transaction.value.id, {
+    role: auth.userRole,
+    decision,
+    comment,
+    correction,
+  })
+  showModal.value = false
+}
+</script>
+
+<style scoped>
+.detail-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 1.5rem;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+.header-left { display: flex; align-items: flex-start; gap: 1rem; }
+.back-btn { flex-shrink: 0; }
+.header-left h2 { margin: 0; font-size: 1.25rem; }
+.subtitle { margin: 0.25rem 0 0; color: #6b7280; font-size: 0.875rem; }
+.header-right { display: flex; align-items: center; gap: 0.75rem; }
+.stage-badge {
+  padding: 0.25rem 0.75rem;
+  background: #f3f4f6;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #4b5563;
+}
+.detail-section {
+  background: white;
+  border-radius: 0.75rem;
+  border: 1px solid #e5e7eb;
+  padding: 1.25rem 1.5rem;
+  margin-bottom: 1rem;
+}
+.detail-section h3 {
+  margin: 0 0 1rem;
+  font-size: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.readonly-tag {
+  font-size: 0.6875rem;
+  font-weight: 500;
+  padding: 0.15rem 0.5rem;
+  background: #f3f4f6;
+  color: #6b7280;
+  border-radius: 0.25rem;
+}
+.field-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 1rem;
+}
+.field-item label {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: #6b7280;
+  margin-bottom: 0.25rem;
+}
+.field-item span { font-size: 0.875rem; color: #111827; }
+.file-attached { color: #1e40af !important; }
+.history-list { display: flex; flex-direction: column; gap: 0.75rem; }
+.history-item {
+  padding: 0.75rem 1rem;
+  background: #f9fafb;
+  border-radius: 0.5rem;
+  border-left: 3px solid #d1d5db;
+}
+.history-meta { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+.history-role { font-weight: 600; font-size: 0.8125rem; }
+.history-action {
+  font-size: 0.75rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 0.25rem;
+  font-weight: 600;
+}
+.history-action.approved { background: #dcfce7; color: #166534; }
+.history-action.review { background: #fee2e2; color: #991b1b; }
+.history-date { font-size: 0.75rem; color: #9ca3af; }
+.history-comment { margin: 0.5rem 0 0; font-size: 0.8125rem; color: #4b5563; }
+.history-correction { margin: 0.25rem 0 0; font-size: 0.75rem; color: #6b7280; font-style: italic; }
+.detail-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+.not-found { text-align: center; padding: 3rem; }
+</style>
