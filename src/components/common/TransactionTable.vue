@@ -4,7 +4,7 @@
       v-model:search="search"
       v-model:status-filter="statusFilter"
       v-model:type-filter="typeFilter"
-      :status-options="statusOptions"
+      :status-options="resolvedStatusOptions"
       :type-options="typeOptions"
     />
     <div class="table-container">
@@ -41,7 +41,7 @@
                 </button>
               </td>
               <td v-for="col in columns" :key="col.key">
-                <StatusBadge v-if="col.key === 'status'" :status="row.status" />
+                <StatusBadge v-if="col.key === 'status'" :status="getDisplayStatus(row)" />
                 <span v-else>{{ formatCell(row, col) }}</span>
               </td>
               <td v-if="showActions" class="actions-cell" @click.stop>
@@ -80,6 +80,8 @@ const props = defineProps({
   rows: { type: Array, required: true },
   showActions: { type: Boolean, default: true },
   editChecker: { type: Function, default: () => false },
+  statusResolver: { type: Function, default: null },
+  statusOptions: { type: Array, default: null },
 })
 
 defineEmits(['view', 'edit'])
@@ -89,7 +91,8 @@ const statusFilter = ref('')
 const typeFilter = ref('')
 const expandedIds = ref(new Set())
 
-const statusOptions = ['New', 'Draft', 'On Approval', 'Need Review', 'Completed']
+const defaultStatusOptions = ['New', 'Draft', 'On Approval', 'Need Review', 'Completed']
+const resolvedStatusOptions = computed(() => props.statusOptions ?? defaultStatusOptions)
 const typeOptions = ['Domestic', 'Export']
 
 const columns = [
@@ -104,10 +107,14 @@ const columns = [
   { key: 'status', label: 'Status' },
 ]
 
+function getDisplayStatus(row) {
+  return props.statusResolver ? props.statusResolver(row) : row.status
+}
+
 const filteredRows = computed(() => {
   let result = props.rows
   if (statusFilter.value) {
-    result = result.filter((r) => r.status === statusFilter.value)
+    result = result.filter((r) => getDisplayStatus(r) === statusFilter.value)
   }
   if (typeFilter.value) {
     result = result.filter((r) => r.transactionType === typeFilter.value)
@@ -116,7 +123,7 @@ const filteredRows = computed(() => {
     const q = search.value.toLowerCase()
     result = result.filter((r) =>
       columns.some((col) => {
-        const val = r[col.key]
+        const val = col.key === 'status' ? getDisplayStatus(r) : r[col.key]
         return val && String(val).toLowerCase().includes(q)
       })
     )

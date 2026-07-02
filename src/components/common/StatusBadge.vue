@@ -12,6 +12,7 @@ const props = defineProps({
 const badgeClass = computed(() => {
   const map = {
     'Completed': 'badge-green',
+    'Need Approval': 'badge-orange',
     'On Approval': 'badge-yellow',
     'Draft': 'badge-blue',
     'New': 'badge-gray',
@@ -32,6 +33,7 @@ const badgeClass = computed(() => {
   letter-spacing: 0.025em;
 }
 .badge-green { background: #dcfce7; color: #166534; }
+.badge-orange { background: #ffedd5; color: #c2410c; }
 .badge-yellow { background: #fef9c3; color: #854d0e; }
 .badge-blue { background: #dbeafe; color: #1e40af; }
 .badge-gray { background: #f3f4f6; color: #4b5563; }

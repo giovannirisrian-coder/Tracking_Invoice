@@ -9,6 +9,7 @@ export const STATUSES = {
   NEW: 'New',
   DRAFT: 'Draft',
   ON_APPROVAL: 'On Approval',
+  NEED_APPROVAL: 'Need Approval',
   NEED_REVIEW: 'Need Review',
   COMPLETED: 'Completed',
 }
@@ -142,6 +143,15 @@ export function getStageLabel(stage, pendingApprovals = []) {
 function formatRole(role) {
   const map = { sales: 'Sales', ssu0: 'SSU 0' }
   return map[role] || role
+}
+
+export function getMyApprovalDisplayStatus(role, transaction) {
+  if (transaction.status === STATUSES.ON_APPROVAL) {
+    return canRoleActOnTransaction(role, transaction)
+      ? STATUSES.NEED_APPROVAL
+      : STATUSES.ON_APPROVAL
+  }
+  return transaction.status
 }
 
 export function canRoleActOnTransaction(role, transaction) {

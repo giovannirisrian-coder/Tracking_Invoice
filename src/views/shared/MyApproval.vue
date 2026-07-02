@@ -2,6 +2,8 @@
   <TransactionTable
     :rows="filteredTransactions"
     :edit-checker="canEdit"
+    :status-resolver="resolveStatus"
+    :status-options="approvalStatusOptions"
     @view="goToDetail"
     @edit="goToEdit"
   />
@@ -14,14 +16,26 @@ import { useAuthStore } from '../../stores/auth'
 import { useTransactionsStore } from '../../stores/transactions'
 import TransactionTable from '../../components/common/TransactionTable.vue'
 import {
-  canRoleActOnTransaction,
   canRoleEdit,
+  getMyApprovalDisplayStatus,
+  STATUSES,
   WORKFLOW_STAGES,
 } from '../../utils/workflow'
 
 const router = useRouter()
 const auth = useAuthStore()
 const txStore = useTransactionsStore()
+
+const approvalStatusOptions = [
+  STATUSES.NEED_APPROVAL,
+  STATUSES.ON_APPROVAL,
+  STATUSES.NEED_REVIEW,
+  STATUSES.COMPLETED,
+]
+
+function resolveStatus(row) {
+  return getMyApprovalDisplayStatus(auth.userRole, row)
+}
 
 const filteredTransactions = computed(() => {
   const role = auth.userRole
