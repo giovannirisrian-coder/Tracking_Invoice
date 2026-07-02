@@ -247,7 +247,14 @@ const isNeedApprovalTurn = computed(() =>
   transaction.value && canRoleActOnTransaction(role.value, transaction.value)
 )
 
+const isSSU1NeedReviewResubmit = computed(() =>
+  role.value === 'SSU' &&
+  transaction.value?.workflowStage === WORKFLOW_STAGES.SSU1 &&
+  transaction.value?.status === STATUSES.NEED_REVIEW
+)
+
 const showSubmitOnly = computed(() => {
+  if (isSSU1NeedReviewResubmit.value) return true
   if (!isNeedApprovalTurn.value) return false
   if (canEditTax.value) return true
   return role.value === 'SSU' && transaction.value?.workflowStage === WORKFLOW_STAGES.SSU1
