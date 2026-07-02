@@ -22,7 +22,7 @@
               No records found
             </td>
           </tr>
-          <template v-for="row in filteredRows" :key="row.id">
+          <template v-for="row in paginatedRows" :key="row.id">
             <tr
               class="data-row"
               :class="{ 'row-expanded': isExpanded(row.id) }"
@@ -66,6 +66,20 @@
           </template>
         </tbody>
       </table>
+      <TablePagination
+        :current-page="currentPage"
+        :total-pages="totalPages"
+        :total-items="totalItems"
+        :range-start="rangeStart"
+        :range-end="rangeEnd"
+        :page-size="pageSize"
+        :visible-pages="visiblePages"
+        :page-size-options="pageSizeOptions"
+        @previous="goToPrevious"
+        @next="goToNext"
+        @go-to-page="goToPage"
+        @update:page-size="setPageSize"
+      />
     </div>
   </div>
 </template>
@@ -75,6 +89,8 @@ import { ref, computed } from 'vue'
 import SearchFilter from '../common/SearchFilter.vue'
 import StatusBadge from '../common/StatusBadge.vue'
 import ApprovalTimeline from '../common/ApprovalTimeline.vue'
+import TablePagination from '../common/TablePagination.vue'
+import { usePagination } from '../../composables/usePagination'
 
 const props = defineProps({
   rows: { type: Array, required: true },
@@ -130,6 +146,22 @@ const filteredRows = computed(() => {
   }
   return result
 })
+
+const {
+  currentPage,
+  pageSize,
+  totalItems,
+  totalPages,
+  paginatedItems: paginatedRows,
+  rangeStart,
+  rangeEnd,
+  visiblePages,
+  pageSizeOptions,
+  goToPage,
+  goToPrevious,
+  goToNext,
+  setPageSize,
+} = usePagination(filteredRows)
 
 function formatCell(row, col) {
   const val = row[col.key]

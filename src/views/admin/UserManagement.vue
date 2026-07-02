@@ -25,7 +25,7 @@
           <tr v-if="filteredUsers.length === 0">
             <td colspan="5" class="empty-row">No users found</td>
           </tr>
-          <tr v-for="user in filteredUsers" :key="user.id">
+          <tr v-for="user in paginatedUsers" :key="user.id">
             <td>{{ user.name }}</td>
             <td>{{ user.email }}</td>
             <td><span class="role-badge">{{ user.role }}</span></td>
@@ -42,6 +42,20 @@
           </tr>
         </tbody>
       </table>
+      <TablePagination
+        :current-page="currentPage"
+        :total-pages="totalPages"
+        :total-items="totalItems"
+        :range-start="rangeStart"
+        :range-end="rangeEnd"
+        :page-size="pageSize"
+        :visible-pages="visiblePages"
+        :page-size-options="pageSizeOptions"
+        @previous="goToPrevious"
+        @next="goToNext"
+        @go-to-page="goToPage"
+        @update:page-size="setPageSize"
+      />
     </div>
 
     <Teleport to="body">
@@ -87,6 +101,8 @@
 import { ref, computed } from 'vue'
 import { useUsersStore } from '../../stores/users'
 import SearchFilter from '../../components/common/SearchFilter.vue'
+import TablePagination from '../../components/common/TablePagination.vue'
+import { usePagination } from '../../composables/usePagination'
 import { ROLES, USER_STATUS } from '../../utils/workflow'
 
 const usersStore = useUsersStore()
@@ -112,6 +128,22 @@ const filteredUsers = computed(() => {
   }
   return result
 })
+
+const {
+  currentPage,
+  pageSize,
+  totalItems,
+  totalPages,
+  paginatedItems: paginatedUsers,
+  rangeStart,
+  rangeEnd,
+  visiblePages,
+  pageSizeOptions,
+  goToPage,
+  goToPrevious,
+  goToNext,
+  setPageSize,
+} = usePagination(filteredUsers)
 
 function openCreate() {
   editingUser.value = null
