@@ -11,35 +11,59 @@
       <table class="data-table">
         <thead>
           <tr>
+            <th class="expand-col"></th>
             <th v-for="col in columns" :key="col.key">{{ col.label }}</th>
             <th v-if="showActions">Actions</th>
           </tr>
         </thead>
         <tbody>
           <tr v-if="filteredRows.length === 0">
-            <td :colspan="columns.length + (showActions ? 1 : 0)" class="empty-row">
+            <td :colspan="columns.length + (showActions ? 2 : 1)" class="empty-row">
               No records found
             </td>
           </tr>
-          <tr v-for="row in filteredRows" :key="row.id">
-            <td v-for="col in columns" :key="col.key">
-              <StatusBadge v-if="col.key === 'status'" :status="row.status" />
-              <span v-else>{{ formatCell(row, col) }}</span>
-            </td>
-            <td v-if="showActions" class="actions-cell">
-              <button class="action-btn view" title="View Detail" @click="$emit('view', row)">
-                <svg viewBox="0 0 20 20" fill="currentColor"><path d="M10 12a2 2 0 100-4 2 2 0 000 4z"/><path fill-rule="evenodd" d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z" clip-rule="evenodd"/></svg>
-              </button>
-              <button
-                v-if="canEdit(row)"
-                class="action-btn edit"
-                title="Edit"
-                @click="$emit('edit', row)"
-              >
-                <svg viewBox="0 0 20 20" fill="currentColor"><path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z"/></svg>
-              </button>
-            </td>
-          </tr>
+          <template v-for="row in filteredRows" :key="row.id">
+            <tr
+              class="data-row"
+              :class="{ 'row-expanded': isExpanded(row.id) }"
+              @click="toggleExpand(row.id)"
+            >
+              <td class="expand-cell" @click.stop="toggleExpand(row.id)">
+                <button
+                  class="expand-btn"
+                  :class="{ expanded: isExpanded(row.id) }"
+                  :title="isExpanded(row.id) ? 'Collapse timeline' : 'Expand timeline'"
+                  :aria-expanded="isExpanded(row.id)"
+                >
+                  <svg viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"/>
+                  </svg>
+                </button>
+              </td>
+              <td v-for="col in columns" :key="col.key">
+                <StatusBadge v-if="col.key === 'status'" :status="row.status" />
+                <span v-else>{{ formatCell(row, col) }}</span>
+              </td>
+              <td v-if="showActions" class="actions-cell" @click.stop>
+                <button class="action-btn view" title="View Detail" @click="$emit('view', row)">
+                  <svg viewBox="0 0 20 20" fill="currentColor"><path d="M10 12a2 2 0 100-4 2 2 0 000 4z"/><path fill-rule="evenodd" d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z" clip-rule="evenodd"/></svg>
+                </button>
+                <button
+                  v-if="canEdit(row)"
+                  class="action-btn edit"
+                  title="Edit"
+                  @click="$emit('edit', row)"
+                >
+                  <svg viewBox="0 0 20 20" fill="currentColor"><path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z"/></svg>
+                </button>
+              </td>
+            </tr>
+            <tr v-if="isExpanded(row.id)" class="timeline-row">
+              <td :colspan="columns.length + (showActions ? 2 : 1)">
+                <ApprovalTimeline :transaction="row" />
+              </td>
+            </tr>
+          </template>
         </tbody>
       </table>
     </div>
@@ -50,7 +74,7 @@
 import { ref, computed } from 'vue'
 import SearchFilter from '../common/SearchFilter.vue'
 import StatusBadge from '../common/StatusBadge.vue'
-import { formatNumber } from '../../utils/formatters'
+import ApprovalTimeline from '../common/ApprovalTimeline.vue'
 
 const props = defineProps({
   rows: { type: Array, required: true },
@@ -63,6 +87,7 @@ defineEmits(['view', 'edit'])
 const search = ref('')
 const statusFilter = ref('')
 const typeFilter = ref('')
+const expandedIds = ref(new Set())
 
 const statusOptions = ['New', 'Draft', 'On Approval', 'Need Review', 'Completed']
 const typeOptions = ['Domestic', 'Export']
@@ -108,6 +133,20 @@ function formatCell(row, col) {
 function canEdit(row) {
   return props.editChecker(row)
 }
+
+function isExpanded(id) {
+  return expandedIds.value.has(id)
+}
+
+function toggleExpand(id) {
+  const next = new Set(expandedIds.value)
+  if (next.has(id)) {
+    next.delete(id)
+  } else {
+    next.add(id)
+  }
+  expandedIds.value = next
+}
 </script>
 
 <style scoped>
@@ -131,13 +170,56 @@ function canEdit(row) {
   border-bottom: 1px solid #e5e7eb;
   white-space: nowrap;
 }
+.expand-col {
+  width: 2.5rem;
+  padding: 0.75rem 0.5rem !important;
+}
 .data-table td {
   padding: 0.75rem 1rem;
   border-bottom: 1px solid #f3f4f6;
   color: #4b5563;
   white-space: nowrap;
 }
-.data-table tbody tr:hover { background: #f9fafb; }
+.data-row {
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.data-row:hover { background: #f9fafb; }
+.data-row.row-expanded { background: #f8fafc; }
+.expand-cell {
+  padding: 0.75rem 0.5rem !important;
+  width: 2.5rem;
+}
+.expand-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: none;
+  border-radius: 0.375rem;
+  background: transparent;
+  color: #9ca3af;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.expand-btn:hover {
+  background: #f3f4f6;
+  color: #4b5563;
+}
+.expand-btn svg {
+  width: 1.125rem;
+  height: 1.125rem;
+  transition: transform 0.2s;
+}
+.expand-btn.expanded svg {
+  transform: rotate(180deg);
+}
+.timeline-row td {
+  padding: 0 !important;
+  border-bottom: 1px solid #e5e7eb;
+  white-space: normal;
+}
 .empty-row {
   text-align: center;
   padding: 2rem !important;

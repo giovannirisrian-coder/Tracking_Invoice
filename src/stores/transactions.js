@@ -13,6 +13,15 @@ import {
   getSSUApproverKey,
 } from '../utils/workflow'
 
+function getSSUSubStageLabel(tx) {
+  const stage = tx.workflowStage
+  if (stage === WORKFLOW_STAGES.SSU0) return 'SSU 0'
+  if (stage === WORKFLOW_STAGES.SSU1) return 'SSU I'
+  if (stage === WORKFLOW_STAGES.SSU2) return 'SSU II'
+  if (stage === WORKFLOW_STAGES.PARALLEL) return 'SSU 0'
+  return null
+}
+
 export const useTransactionsStore = defineStore('transactions', () => {
   const transactions = ref([...mockTransactions])
 
@@ -47,6 +56,15 @@ export const useTransactionsStore = defineStore('transactions', () => {
     const current = getById(id)
     const merged = { ...current, ...data }
     const { stage, pendingApprovals } = getInitialStageOnSubmit(merged)
+    const isResubmit = current.status === STATUSES.NEED_REVIEW
+    const historyEntry = {
+      role: 'MSAS',
+      action: isResubmit ? 'Resubmitted' : 'Submitted',
+      comment: isResubmit ? 'Corrected and resubmitted for approval' : '',
+      date: new Date().toISOString().split('T')[0],
+      userName: null,
+    }
+    const approvalHistory = [...(current.approvalHistory || []), historyEntry]
     return updateTransaction(id, {
       ...data,
       status: STATUSES.ON_APPROVAL,
@@ -54,6 +72,7 @@ export const useTransactionsStore = defineStore('transactions', () => {
       pendingApprovals,
       returnPath: null,
       correction: null,
+      approvalHistory,
     })
   }
 
@@ -67,6 +86,7 @@ export const useTransactionsStore = defineStore('transactions', () => {
       comment: comment || '',
       date: new Date().toISOString().split('T')[0],
       correction: correction || null,
+      subStage: role === 'SSU' ? getSSUSubStageLabel(tx) : null,
     }
     const approvalHistory = [...(tx.approvalHistory || []), historyEntry]
 

@@ -127,6 +127,9 @@ export const mockTransactions = [
     },
     status: STATUSES.ON_APPROVAL,
     workflowStage: WORKFLOW_STAGES.SSU0,
+    approvalHistory: [
+      { role: 'MSAS', action: 'Submitted', comment: 'Initial submission with all MSAS documents', date: '2025-06-09', userName: 'Siti Rahayu' },
+    ],
   }),
   createTransaction({
     id: 't4',
@@ -158,7 +161,11 @@ export const mockTransactions = [
     invoiceValue: 325000,
     status: STATUSES.ON_APPROVAL,
     workflowStage: WORKFLOW_STAGES.PARALLEL,
-    pendingApprovals: ['sales', 'ssu0'],
+    pendingApprovals: ['ssu0'],
+    approvalHistory: [
+      { role: 'MSAS', action: 'Submitted', comment: 'Export transaction submitted for parallel approval', date: '2025-06-13', userName: 'Gita Permata' },
+      { role: 'Sales', action: 'Approve', comment: 'Export sales order verified', date: '2025-06-14', userName: 'Budi Santoso' },
+    ],
   }),
   createTransaction({
     id: 't5',
@@ -190,6 +197,11 @@ export const mockTransactions = [
     status: STATUSES.ON_APPROVAL,
     workflowStage: WORKFLOW_STAGES.SSU1,
     pendingApprovals: [],
+    approvalHistory: [
+      { role: 'MSAS', action: 'Submitted', comment: 'Export shipment to Japan', date: '2025-06-16', userName: 'Siti Rahayu' },
+      { role: 'Sales', action: 'Approve', comment: 'Sales order verified against export contract', date: '2025-06-16', userName: 'Budi Santoso' },
+      { role: 'SSU', action: 'Approve', subStage: 'SSU 0', comment: 'Shipping documents validated', date: '2025-06-17', userName: 'Dewi Lestari' },
+    ],
   }),
   createTransaction({
     id: 't6',
@@ -220,6 +232,11 @@ export const mockTransactions = [
     invoiceValue: 1560000000,
     status: STATUSES.ON_APPROVAL,
     workflowStage: WORKFLOW_STAGES.TAX,
+    approvalHistory: [
+      { role: 'MSAS', action: 'Submitted', comment: 'Domestic invoice request', date: '2025-06-18', userName: 'Siti Rahayu' },
+      { role: 'SSU', action: 'Approve', subStage: 'SSU 0', comment: 'Pre-invoice documents complete', date: '2025-06-18', userName: 'Dewi Lestari' },
+      { role: 'SSU', action: 'Approve', subStage: 'SSU I', comment: 'Invoice details confirmed — INV-2025-ID-0089', date: '2025-06-19', userName: 'Dewi Lestari' },
+    ],
   }),
   createTransaction({
     id: 't7',
@@ -251,6 +268,12 @@ export const mockTransactions = [
     requestToTax: 'tax_request_kalbe.pdf',
     status: STATUSES.ON_APPROVAL,
     workflowStage: WORKFLOW_STAGES.SSU2,
+    approvalHistory: [
+      { role: 'MSAS', action: 'Submitted', comment: '', date: '2025-06-20', userName: 'Gita Permata' },
+      { role: 'SSU', action: 'Approve', subStage: 'SSU 0', comment: 'Document package verified', date: '2025-06-20', userName: 'Dewi Lestari' },
+      { role: 'SSU', action: 'Approve', subStage: 'SSU I', comment: 'Invoice issued — INV-2025-ID-0101', date: '2025-06-21', userName: 'Dewi Lestari' },
+      { role: 'Tax', action: 'Approve', comment: 'Tax compliance check passed', date: '2025-06-21', userName: 'Eko Prasetyo' },
+    ],
   }),
   createTransaction({
     id: 't8',
@@ -281,6 +304,12 @@ export const mockTransactions = [
     invoiceValue: 175000,
     status: STATUSES.ON_APPROVAL,
     workflowStage: WORKFLOW_STAGES.BANKING,
+    approvalHistory: [
+      { role: 'MSAS', action: 'Submitted', comment: 'Export to South Korea', date: '2025-06-23', userName: 'Siti Rahayu' },
+      { role: 'Sales', action: 'Approve', comment: 'Export sales order confirmed', date: '2025-06-23', userName: 'Hendra Kusuma' },
+      { role: 'SSU', action: 'Approve', subStage: 'SSU 0', comment: 'Export documentation complete', date: '2025-06-23', userName: 'Dewi Lestari' },
+      { role: 'SSU', action: 'Approve', subStage: 'SSU I', comment: 'Commercial invoice verified — INV-2025-KR-0033', date: '2025-06-24', userName: 'Dewi Lestari' },
+    ],
   }),
   createTransaction({
     id: 't9',
@@ -308,7 +337,9 @@ export const mockTransactions = [
     workflowStage: WORKFLOW_STAGES.MSAS,
     returnPath: 'initial_submit',
     approvalHistory: [
-      { role: 'SSU', action: 'Need Review', comment: 'Missing COA document', date: '2025-06-27' },
+      { role: 'MSAS', action: 'Submitted', comment: 'Domestic submission', date: '2025-06-25', userName: 'Siti Rahayu' },
+      { role: 'SSU', action: 'Approve', subStage: 'SSU 0', comment: 'Initial document review passed', date: '2025-06-26', userName: 'Dewi Lestari' },
+      { role: 'SSU', action: 'Need Review', subStage: 'SSU 0', comment: 'Missing COA document — please upload and resubmit', date: '2025-06-27', userName: 'Dewi Lestari' },
     ],
   }),
   createTransaction({
@@ -342,5 +373,13 @@ export const mockTransactions = [
     clearingIncomingStatus: 'BTF Approved',
     status: STATUSES.COMPLETED,
     workflowStage: WORKFLOW_STAGES.COMPLETED,
+    approvalHistory: [
+      { role: 'MSAS', action: 'Submitted', comment: 'US export transaction', date: '2025-06-28', userName: 'Gita Permata' },
+      { role: 'Sales', action: 'Approve', comment: 'Export contract validated', date: '2025-06-28', userName: 'Budi Santoso' },
+      { role: 'SSU', action: 'Approve', subStage: 'SSU 0', comment: 'Bill of lading and shipping docs verified', date: '2025-06-28', userName: 'Dewi Lestari' },
+      { role: 'SSU', action: 'Approve', subStage: 'SSU I', comment: 'Commercial invoice approved — INV-2025-US-0056', date: '2025-06-29', userName: 'Dewi Lestari' },
+      { role: 'Banking', action: 'Approve', comment: 'BTF approved — payment processing complete', date: '2025-06-29', userName: 'Fitri Handayani' },
+      { role: 'Banking', action: 'Completed', comment: '', date: '2025-06-29', userName: 'Fitri Handayani' },
+    ],
   }),
 ]

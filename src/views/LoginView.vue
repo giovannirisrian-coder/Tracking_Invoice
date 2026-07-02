@@ -43,6 +43,12 @@
     <main class="auth-panel">
       <div class="auth-container">
         <header class="auth-header">
+          <div class="company-logo" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <rect x="3" y="3" width="18" height="18" rx="3"/>
+              <path d="M8 12h8M8 8h8M8 16h5"/>
+            </svg>
+          </div>
           <h2>Welcome Back</h2>
           <p>Sign in to access your workflow dashboard</p>
         </header>
@@ -352,6 +358,25 @@ function handleLogin() {
 .auth-header {
   text-align: center;
   margin-bottom: 2rem;
+}
+
+.company-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  margin: 0 auto 1.25rem;
+  background: white;
+  border: 1.5px solid #e5e7eb;
+  border-radius: 0.875rem;
+  color: #2563eb;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+
+.company-logo svg {
+  width: 1.75rem;
+  height: 1.75rem;
 }
 
 .auth-header h2 {
