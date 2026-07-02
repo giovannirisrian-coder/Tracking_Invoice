@@ -50,7 +50,7 @@
             </svg>
           </div>
           <h2>Welcome Back</h2>
-          <p>Sign in to access your workflow dashboard</p>
+          <p>Sign in to access your workflow workspace</p>
         </header>
 
         <form class="auth-form" @submit.prevent="handleLogin">
@@ -165,7 +165,7 @@ import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import { useUsersStore } from '../stores/users'
-import { ROLES } from '../utils/workflow'
+import { ROLES, getDefaultRouteForRole } from '../utils/workflow'
 
 const auth = useAuthStore()
 const usersStore = useUsersStore()
@@ -207,7 +207,7 @@ function handleLogin() {
   loginError.value = ''
   const result = auth.login(email.value.trim())
   if (result.ok) {
-    router.push('/dashboard')
+    router.push({ name: getDefaultRouteForRole(auth.userRole) })
     return
   }
   if (result.reason === 'inactive') {

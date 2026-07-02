@@ -1,5 +1,18 @@
 export const ROLES = ['Admin', 'MSAS', 'Sales', 'SSU', 'Tax', 'Banking']
 
+const DEFAULT_ROUTE_BY_ROLE = {
+  Admin: 'UserManagement',
+  MSAS: 'MyRequest',
+  Sales: 'MyApproval',
+  SSU: 'MyApproval',
+  Tax: 'MyApproval',
+  Banking: 'MyApproval',
+}
+
+export function getDefaultRouteForRole(role) {
+  return DEFAULT_ROUTE_BY_ROLE[role] ?? 'Login'
+}
+
 export const USER_STATUS = {
   ACTIVE: 'Active',
   INACTIVE: 'Inactive',

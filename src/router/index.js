@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
+import { getDefaultRouteForRole } from '../utils/workflow'
 
 const routes = [
   {
@@ -13,11 +14,12 @@ const routes = [
     component: () => import('../components/layout/AppLayout.vue'),
     meta: { requiresAuth: true },
     children: [
-      { path: '', redirect: '/dashboard' },
       {
-        path: 'dashboard',
-        name: 'Dashboard',
-        component: () => import('../views/DashboardView.vue'),
+        path: '',
+        redirect: () => {
+          const auth = useAuthStore()
+          return { name: getDefaultRouteForRole(auth.userRole) }
+        },
       },
       {
         path: 'users',
@@ -62,10 +64,10 @@ router.beforeEach((to) => {
     return { name: 'Login' }
   }
   if (to.meta.guest && auth.isAuthenticated) {
-    return { name: 'Dashboard' }
+    return { name: getDefaultRouteForRole(auth.userRole) }
   }
   if (to.meta.roles && !to.meta.roles.includes(auth.userRole)) {
-    return { name: 'Dashboard' }
+    return { name: getDefaultRouteForRole(auth.userRole) }
   }
 })
 
