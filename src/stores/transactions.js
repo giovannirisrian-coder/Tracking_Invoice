@@ -95,10 +95,14 @@ export const useTransactionsStore = defineStore('transactions', () => {
     if (decision === 'Need Review') {
       const approverKey = role === 'SSU' ? getSSUApproverKey(tx) : mapApproverRoleToKey(role)
       const reviewResult = handleNeedReview(tx, approverKey, correction)
-      return updateTransaction(id, {
+      const reviewUpdates = {
         ...reviewResult,
         approvalHistory,
-      })
+      }
+      if (role === 'Banking') {
+        reviewUpdates.clearingIncomingStatus = 'BTF Rejected'
+      }
+      return updateTransaction(id, reviewUpdates)
     }
 
     const approverKey = role === 'SSU' ? getSSUApproverKey(tx) : mapApproverRoleToKey(role)
@@ -112,9 +116,12 @@ export const useTransactionsStore = defineStore('transactions', () => {
 
     if (stage === WORKFLOW_STAGES.COMPLETED) {
       updates.status = STATUSES.COMPLETED
-      updates.clearingIncomingStatus = 'BTF Approved'
     } else {
       updates.status = STATUSES.ON_APPROVAL
+    }
+
+    if (role === 'Banking' && decision === 'Approve') {
+      updates.clearingIncomingStatus = 'BTF Approved'
     }
 
     return updateTransaction(id, updates)
