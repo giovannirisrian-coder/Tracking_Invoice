@@ -9,6 +9,8 @@
         </div>
       </div>
 
+      <WorkflowStepper :transaction="transaction" />
+
       <div v-if="hasFormActions" class="form-actions">
         <template v-if="isMSAS">
           <button
@@ -188,6 +190,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../../stores/auth'
 import { useTransactionsStore } from '../../stores/transactions'
 import StatusBadge from '../../components/common/StatusBadge.vue'
+import WorkflowStepper from '../../components/common/WorkflowStepper.vue'
 import FileUpload from '../../components/common/FileUpload.vue'
 import ApprovalModal from '../../components/common/ApprovalModal.vue'
 import { formatNumber, formatDate } from '../../utils/formatters'

@@ -15,6 +15,8 @@
         </div>
       </div>
 
+      <WorkflowStepper :transaction="transaction" />
+
       <div v-if="showApprovalButton" class="detail-actions">
         <button class="btn btn-primary" @click="showModal = true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -134,6 +136,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../../stores/auth'
 import { useTransactionsStore } from '../../stores/transactions'
 import StatusBadge from '../../components/common/StatusBadge.vue'
+import WorkflowStepper from '../../components/common/WorkflowStepper.vue'
 import ApprovalModal from '../../components/common/ApprovalModal.vue'
 import { formatNumber, formatDate } from '../../utils/formatters'
 import {

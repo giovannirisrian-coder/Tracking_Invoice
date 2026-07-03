@@ -178,3 +178,88 @@ export function getTimelineStageSummary(transaction) {
   if (!transaction) return ''
   return getStageLabel(transaction.workflowStage, transaction.pendingApprovals)
 }
+
+export const STEPPER_NODE_STATE = {
+  COMPLETED: 'completed',
+  ACTIVE: 'active',
+  UPCOMING: 'upcoming',
+}
+
+const STEPPER_NODE_DEFS = {
+  msas: { label: 'MSAS Submission', icon: 'document' },
+  ssu0: { label: 'SSU 0', icon: 'shield' },
+  parallel: { label: 'Sales & SSU 0', icon: 'users' },
+  ssu1: { label: 'SSU I', icon: 'cog' },
+  tax: { label: 'Tax Review', icon: 'calculator' },
+  ssu2: { label: 'SSU II', icon: 'shield-check' },
+  banking: { label: 'Banking', icon: 'bank' },
+  archive: { label: 'Archive (Completed)', icon: 'archive' },
+}
+
+function buildStepperNodeSequence(transaction) {
+  const domestic = isDomestic(transaction.countryCode)
+  const ids = ['msas', domestic ? 'ssu0' : 'parallel', 'ssu1']
+  if (domestic) {
+    ids.push('tax', 'ssu2')
+  }
+  ids.push('banking', 'archive')
+  return ids
+}
+
+export function getActiveStepperNodeId(transaction) {
+  if (!transaction) return 'msas'
+
+  const domestic = isDomestic(transaction.countryCode)
+  const { status, workflowStage } = transaction
+
+  if (status === STATUSES.NEW || status === STATUSES.DRAFT) return 'msas'
+
+  if (status === STATUSES.NEED_REVIEW) {
+    if (workflowStage === WORKFLOW_STAGES.SSU1) return 'ssu1'
+    return 'msas'
+  }
+
+  if (status === STATUSES.COMPLETED) return 'archive'
+
+  const stageToNode = {
+    [WORKFLOW_STAGES.MSAS]: 'msas',
+    [WORKFLOW_STAGES.SSU0]: 'ssu0',
+    [WORKFLOW_STAGES.SALES]: domestic ? 'ssu0' : 'parallel',
+    [WORKFLOW_STAGES.PARALLEL]: domestic ? 'ssu0' : 'parallel',
+    [WORKFLOW_STAGES.SSU1]: 'ssu1',
+    [WORKFLOW_STAGES.TAX]: 'tax',
+    [WORKFLOW_STAGES.SSU2]: 'ssu2',
+    [WORKFLOW_STAGES.BANKING]: 'banking',
+    [WORKFLOW_STAGES.COMPLETED]: 'archive',
+  }
+
+  return stageToNode[workflowStage] || 'msas'
+}
+
+export function buildWorkflowStepper(transaction) {
+  if (!transaction) return []
+
+  const nodeIds = buildStepperNodeSequence(transaction)
+  const activeId = getActiveStepperNodeId(transaction)
+  const activeIndex = nodeIds.indexOf(activeId)
+  const isFullyCompleted = transaction.status === STATUSES.COMPLETED
+
+  return nodeIds.map((id, index) => {
+    const def = STEPPER_NODE_DEFS[id]
+    let state = STEPPER_NODE_STATE.UPCOMING
+    if (isFullyCompleted) {
+      state = STEPPER_NODE_STATE.COMPLETED
+    } else if (index < activeIndex) {
+      state = STEPPER_NODE_STATE.COMPLETED
+    } else if (index === activeIndex) {
+      state = STEPPER_NODE_STATE.ACTIVE
+    }
+
+    return {
+      id,
+      label: def.label,
+      icon: def.icon,
+      state,
+    }
+  })
+}
