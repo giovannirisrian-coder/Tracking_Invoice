@@ -166,6 +166,7 @@ import { useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import { useUsersStore } from '../stores/users'
 import { ROLES, getDefaultRouteForRole } from '../utils/workflow'
+import { toastSuccess, toastError, toastMessages } from '../utils/toast'
 
 const auth = useAuthStore()
 const usersStore = useUsersStore()
@@ -207,14 +208,17 @@ function handleLogin() {
   loginError.value = ''
   const result = auth.login(email.value.trim())
   if (result.ok) {
+    toastSuccess(toastMessages.loginSuccess(auth.currentUser.name))
     router.push({ name: getDefaultRouteForRole(auth.userRole) })
     return
   }
   if (result.reason === 'inactive') {
-    loginError.value = 'Account is inactive. Please contact your administrator.'
+    loginError.value = toastMessages.loginInactive
+    toastError(toastMessages.loginInactive)
     return
   }
-  loginError.value = 'Invalid email address. Select a role or use a registered mock user email.'
+  loginError.value = toastMessages.loginInvalid
+  toastError(toastMessages.loginInvalid)
 }
 </script>
 

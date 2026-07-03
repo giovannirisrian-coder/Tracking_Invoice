@@ -52,8 +52,9 @@ export const useTransactionsStore = defineStore('transactions', () => {
     })
   }
 
-  function submitFromMSAS(id, data) {
+  function submitFromMSAS(id, data, userName = null) {
     const current = getById(id)
+    if (!current) return null
     const merged = { ...current, ...data }
     const { stage, pendingApprovals } = getInitialStageOnSubmit(merged)
     const isResubmit = current.status === STATUSES.NEED_REVIEW
@@ -62,7 +63,7 @@ export const useTransactionsStore = defineStore('transactions', () => {
       action: isResubmit ? 'Resubmitted' : 'Submitted',
       comment: isResubmit ? 'Corrected and resubmitted for approval' : '',
       date: new Date().toISOString().split('T')[0],
-      userName: null,
+      userName,
     }
     const approvalHistory = [...(current.approvalHistory || []), historyEntry]
     return updateTransaction(id, {
@@ -76,7 +77,7 @@ export const useTransactionsStore = defineStore('transactions', () => {
     })
   }
 
-  function processApproval(id, { role, decision, comment, correction }) {
+  function processApproval(id, { role, decision, comment, correction, userName = null }) {
     const tx = getById(id)
     if (!tx) return null
 
@@ -87,6 +88,7 @@ export const useTransactionsStore = defineStore('transactions', () => {
       date: new Date().toISOString().split('T')[0],
       correction: correction || null,
       subStage: role === 'SSU' ? getSSUSubStageLabel(tx) : null,
+      userName,
     }
     const approvalHistory = [...(tx.approvalHistory || []), historyEntry]
 

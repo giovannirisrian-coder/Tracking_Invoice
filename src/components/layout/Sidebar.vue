@@ -51,6 +51,7 @@
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../../stores/auth'
+import { toastSuccess, toastMessages } from '../../utils/toast'
 
 const auth = useAuthStore()
 const router = useRouter()
@@ -92,6 +93,7 @@ const menuItems = computed(() => {
 
 function handleLogout() {
   auth.logout()
+  toastSuccess(toastMessages.logoutSuccess)
   router.push('/login')
 }
 </script>

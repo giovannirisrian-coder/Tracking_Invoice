@@ -104,6 +104,7 @@ import SearchFilter from '../../components/common/SearchFilter.vue'
 import TablePagination from '../../components/common/TablePagination.vue'
 import { usePagination } from '../../composables/usePagination'
 import { ROLES, USER_STATUS } from '../../utils/workflow'
+import { toastSuccess, toastError, toastMessages } from '../../utils/toast'
 
 const usersStore = useUsersStore()
 const roles = ROLES
@@ -164,18 +165,33 @@ function closeModal() {
 
 function saveUser() {
   if (editingUser.value) {
-    usersStore.updateUser(editingUser.value.id, {
+    const previousStatus = editingUser.value.status
+    const result = usersStore.updateUser(editingUser.value.id, {
       name: form.value.name,
       email: form.value.email,
       role: form.value.role,
       status: form.value.status,
     })
+    if (!result) {
+      toastError(toastMessages.submitFailed)
+      return
+    }
+    if (previousStatus !== form.value.status) {
+      toastSuccess(toastMessages.userStatusUpdated(form.value.status))
+    } else {
+      toastSuccess(toastMessages.userUpdated)
+    }
   } else {
-    usersStore.createUser({
+    const result = usersStore.createUser({
       name: form.value.name,
       email: form.value.email,
       role: form.value.role,
     })
+    if (!result) {
+      toastError(toastMessages.submitFailed)
+      return
+    }
+    toastSuccess(toastMessages.userCreated)
   }
   closeModal()
 }

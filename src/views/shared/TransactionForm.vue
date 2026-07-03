@@ -202,6 +202,7 @@ import {
   WORKFLOW_STAGES,
   STATUSES,
 } from '../../utils/workflow'
+import { toastSuccess, toastError, toastMessages } from '../../utils/toast'
 
 const route = useRoute()
 const router = useRouter()
@@ -352,36 +353,88 @@ function getFormData() {
 }
 
 function saveDraft() {
-  txStore.saveDraft(transaction.value.id, getFormData())
+  if (!transaction.value) {
+    toastError(toastMessages.draftFailed)
+    return
+  }
+  const result = txStore.saveDraft(transaction.value.id, getFormData())
+  if (!result) {
+    toastError(toastMessages.draftFailed)
+    return
+  }
+  toastSuccess(toastMessages.draftSaved)
   router.push('/my-request')
 }
 
 function submitMSAS() {
-  txStore.submitFromMSAS(transaction.value.id, getFormData())
+  if (!transaction.value) {
+    toastError(toastMessages.submitFailed)
+    return
+  }
+  const result = txStore.submitFromMSAS(
+    transaction.value.id,
+    getFormData(),
+    auth.currentUser?.name
+  )
+  if (!result) {
+    toastError(toastMessages.submitFailed)
+    return
+  }
+  toastSuccess(toastMessages.transactionSubmitted)
   router.push('/my-request')
 }
 
 function submitAndAdvance() {
+  if (!transaction.value) {
+    toastError(toastMessages.submitFailed)
+    return
+  }
   txStore.updateTransaction(transaction.value.id, getFormData())
-  txStore.processApproval(transaction.value.id, {
+  const result = txStore.processApproval(transaction.value.id, {
     role: role.value,
     decision: 'Approve',
     comment: '',
     correction: null,
+    userName: auth.currentUser?.name,
   })
+  if (!result) {
+    toastError(toastMessages.submitFailed)
+    return
+  }
+  toastSuccess(toastMessages.transactionSubmitted)
   router.push('/my-approval')
 }
 
 function handleApproval({ decision, comment, correction }) {
+  if (!transaction.value) {
+    toastError(toastMessages.submitFailed)
+    return
+  }
   if (canEditTax.value || canEditBanking.value || canEditSSU1.value) {
     txStore.updateTransaction(transaction.value.id, getFormData())
   }
-  txStore.processApproval(transaction.value.id, {
+  const result = txStore.processApproval(transaction.value.id, {
     role: role.value,
     decision,
     comment,
     correction,
+    userName: auth.currentUser?.name,
   })
+  if (!result) {
+    toastError(toastMessages.submitFailed)
+    return
+  }
+  if (decision === 'Need Review') {
+    toastSuccess(toastMessages.sentForReview)
+  } else if (showApprovalActions.value) {
+    toastSuccess(
+      isSSUReadOnly.value ? toastMessages.verificationComplete : toastMessages.transactionApproved
+    )
+  } else if (showBankingApprovalOnly.value) {
+    toastSuccess(toastMessages.transactionApproved)
+  } else {
+    toastSuccess(toastMessages.transactionSubmitted)
+  }
   showModal.value = false
   router.push('/my-approval')
 }

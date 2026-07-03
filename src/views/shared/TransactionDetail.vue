@@ -145,6 +145,7 @@ import {
   isSSUReadOnlyStage,
   WORKFLOW_STAGES,
 } from '../../utils/workflow'
+import { toastSuccess, toastError, toastMessages } from '../../utils/toast'
 
 const route = useRoute()
 const router = useRouter()
@@ -230,12 +231,28 @@ function goBack() {
 }
 
 function handleApproval({ decision, comment, correction }) {
-  txStore.processApproval(transaction.value.id, {
+  if (!transaction.value) {
+    toastError(toastMessages.submitFailed)
+    return
+  }
+  const result = txStore.processApproval(transaction.value.id, {
     role: auth.userRole,
     decision,
     comment,
     correction,
+    userName: auth.currentUser?.name,
   })
+  if (!result) {
+    toastError(toastMessages.submitFailed)
+    return
+  }
+  if (decision === 'Need Review') {
+    toastSuccess(toastMessages.sentForReview)
+  } else if (isVerifyAction.value) {
+    toastSuccess(toastMessages.verificationComplete)
+  } else {
+    toastSuccess(toastMessages.transactionApproved)
+  }
   showModal.value = false
 }
 </script>
