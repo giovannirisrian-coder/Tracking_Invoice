@@ -28,6 +28,12 @@ const routes = [
         meta: { roles: ['Admin'] },
       },
       {
+        path: 'create-new',
+        name: 'CreateNew',
+        component: () => import('../views/msas/CreateNew.vue'),
+        meta: { roles: ['MSAS'] },
+      },
+      {
         path: 'my-request',
         name: 'MyRequest',
         component: () => import('../views/msas/MyRequest.vue'),

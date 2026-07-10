@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import { mockTransactions } from '../data/mockData'
+import { mockTransactions, createTransaction } from '../data/mockData'
 import {
   STATUSES,
   WORKFLOW_STAGES,
@@ -42,6 +42,16 @@ export const useTransactionsStore = defineStore('transactions', () => {
     }
     transactions.value[idx] = updated
     return updated
+  }
+
+  function createFromSAP(sapData) {
+    const transaction = createTransaction({
+      ...sapData,
+      status: STATUSES.NEW,
+      workflowStage: WORKFLOW_STAGES.MSAS,
+    })
+    transactions.value.unshift(transaction)
+    return transaction
   }
 
   function saveDraft(id, data) {
@@ -131,6 +141,7 @@ export const useTransactionsStore = defineStore('transactions', () => {
     transactions,
     getById,
     updateTransaction,
+    createFromSAP,
     saveDraft,
     submitFromMSAS,
     processApproval,

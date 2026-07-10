@@ -5,7 +5,7 @@ import {
   deriveTransactionType,
 } from '../utils/workflow'
 
-function createTransaction(overrides = {}) {
+export function createTransaction(overrides = {}) {
   const countryCode = overrides.countryCode ?? 'ID'
   return {
     id: overrides.id ?? crypto.randomUUID(),
