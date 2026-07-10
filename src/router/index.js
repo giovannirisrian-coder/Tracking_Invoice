@@ -22,6 +22,11 @@ const routes = [
         },
       },
       {
+        path: 'dashboard',
+        name: 'Dashboard',
+        component: () => import('../views/shared/Dashboard.vue'),
+      },
+      {
         path: 'users',
         name: 'UserManagement',
         component: () => import('../views/admin/UserManagement.vue'),

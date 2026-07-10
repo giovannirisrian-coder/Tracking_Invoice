@@ -24,6 +24,7 @@ const route = useRoute()
 
 const pageTitle = computed(() => {
   const titles = {
+    Dashboard: 'Dashboard',
     UserManagement: 'User Management',
     CreateNew: 'Create New',
     MyRequest: 'My Request',
