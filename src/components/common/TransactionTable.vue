@@ -107,7 +107,7 @@ const statusFilter = ref('')
 const typeFilter = ref('')
 const expandedIds = ref(new Set())
 
-const defaultStatusOptions = ['New', 'Draft', 'On Approval', 'Need Review', 'Completed']
+const defaultStatusOptions = ['New', 'Draft', 'On Approval', 'Rejected', 'Completed']
 const resolvedStatusOptions = computed(() => props.statusOptions ?? defaultStatusOptions)
 const typeOptions = ['Domestic', 'Export']
 

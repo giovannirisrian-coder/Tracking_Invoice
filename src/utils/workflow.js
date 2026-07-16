@@ -66,7 +66,7 @@ export const STATUSES = {
   DRAFT: 'Draft',
   ON_APPROVAL: 'On Approval',
   NEED_APPROVAL: 'Need Approval',
-  NEED_REVIEW: 'Need Review',
+  NEED_REVIEW: 'Rejected',
   COMPLETED: 'Completed',
 }
 

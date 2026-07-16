@@ -16,7 +16,7 @@ const badgeClass = computed(() => {
     'On Approval': 'badge-yellow',
     'Draft': 'badge-blue',
     'New': 'badge-gray',
-    'Need Review': 'badge-red',
+    'Rejected': 'badge-red',
   }
   return map[props.status] || 'badge-gray'
 })

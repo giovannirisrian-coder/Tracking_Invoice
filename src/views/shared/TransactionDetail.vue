@@ -246,7 +246,7 @@ function handleApproval({ decision, comment, correction }) {
     toastError(toastMessages.submitFailed)
     return
   }
-  if (decision === 'Need Review') {
+  if (decision === 'Reject') {
     toastSuccess(toastMessages.sentForReview)
   } else if (isVerifyAction.value) {
     toastSuccess(toastMessages.verificationComplete)

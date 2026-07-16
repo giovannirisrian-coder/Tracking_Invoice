@@ -15,13 +15,13 @@
                 <span>Approve</span>
               </label>
               <label class="radio-label">
-                <input type="radio" v-model="decision" value="Need Review" />
-                <span>Need Review</span>
+                <input type="radio" v-model="decision" value="Reject" />
+                <span>Reject</span>
               </label>
             </div>
           </div>
 
-          <div v-if="showCorrection && decision === 'Need Review'" class="form-group">
+          <div v-if="showCorrection && decision === 'Reject'" class="form-group">
             <label class="form-label">Correction <span class="required">*</span></label>
             <div class="radio-group">
               <label class="radio-label">
@@ -71,7 +71,7 @@ const correction = ref('')
 
 const isValid = computed(() => {
   if (!decision.value) return false
-  if (props.showCorrection && decision.value === 'Need Review' && !correction.value) return false
+  if (props.showCorrection && decision.value === 'Reject' && !correction.value) return false
   return true
 })
 

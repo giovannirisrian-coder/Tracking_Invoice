@@ -11,7 +11,7 @@ export const STEP_STATUS = {
   APPROVED: 'Approved',
   RECOMMENDED: 'Recommended',
   PENDING: 'Pending',
-  NEED_REVIEW: 'Need Review',
+  NEED_REVIEW: 'Rejected',
   RESUBMITTED: 'Resubmitted',
   COMPLETED: 'Completed',
 }
@@ -45,7 +45,7 @@ function historyActionToStatus(action) {
     Approve: STEP_STATUS.APPROVED,
     Approved: STEP_STATUS.APPROVED,
     Recommended: STEP_STATUS.RECOMMENDED,
-    'Need Review': STEP_STATUS.NEED_REVIEW,
+    Reject: STEP_STATUS.NEED_REVIEW,
     Completed: STEP_STATUS.COMPLETED,
   }
   return map[action] || action
@@ -60,7 +60,7 @@ function historyEntryToStep(entry) {
     userName: entry.userName || getUserForRole(entry.role),
     timestamp: entry.date,
     comment: entry.comment || null,
-    state: entry.action === 'Need Review' ? 'rejected' : 'completed',
+    state: entry.action === 'Reject' ? 'rejected' : 'completed',
   }
 }
 

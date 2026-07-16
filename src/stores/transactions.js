@@ -123,7 +123,7 @@ export const useTransactionsStore = defineStore('transactions', () => {
     }
     const approvalHistory = [...(tx.approvalHistory || []), historyEntry]
 
-    if (decision === 'Need Review') {
+    if (decision === 'Reject') {
       const approverKey = role === 'SSU' ? getSSUApproverKey(tx) : mapApproverRoleToKey(role)
       const reviewResult = handleNeedReview(tx, approverKey, correction)
       const reviewUpdates = {
@@ -135,7 +135,7 @@ export const useTransactionsStore = defineStore('transactions', () => {
       }
       const result = updateTransaction(id, reviewUpdates)
       if (result) {
-        recordFlowActivity(userName, 'Set Need Review for request', result)
+        recordFlowActivity(userName, 'Rejected request', result)
       }
       return result
     }

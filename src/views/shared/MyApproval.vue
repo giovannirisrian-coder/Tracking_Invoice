@@ -64,7 +64,7 @@ const filteredTransactions = computed(() => {
         WORKFLOW_STAGES.SSU2,
         WORKFLOW_STAGES.PARALLEL,
       ].includes(tx.workflowStage) ||
-        (tx.status === 'Need Review' && tx.workflowStage === WORKFLOW_STAGES.SSU1) ||
+        (tx.status === STATUSES.NEED_REVIEW && tx.workflowStage === WORKFLOW_STAGES.SSU1) ||
         tx.approvalHistory?.some((h) => h.role === 'SSU')
     }
     if (role === 'Tax') {

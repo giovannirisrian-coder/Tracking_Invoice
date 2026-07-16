@@ -8,7 +8,7 @@ A high-fidelity, responsive frontend-only Vue.js mockup for a Financial Workflow
 - **Workflow Engine**: Status-driven transitions with domestic/export branching, parallel approvals, and rejection loops
 - **29 Transaction Fields**: SAP data, MSCS file uploads, SSU I inputs, Tax, and Banking fields
 - **Search & Filter**: On all table views
-- **Approval Modal**: Approve/Need Review with optional comments and Banking correction options
+- **Approval Modal**: Approve/Reject with optional comments and Banking correction options
 
 ## Workflow Overview
 
