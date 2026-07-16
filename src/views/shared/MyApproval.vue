@@ -2,8 +2,8 @@
   <TransactionTable
     :rows="filteredTransactions"
     :edit-checker="canEdit"
-    :status-resolver="resolveStatus"
-    :status-options="approvalStatusOptions"
+    :status-resolver="auth.isViewer ? null : resolveStatus"
+    :status-options="statusOptions"
     @view="goToDetail"
     @edit="goToEdit"
   />
@@ -32,6 +32,18 @@ const approvalStatusOptions = [
   STATUSES.NEED_REVIEW,
   STATUSES.COMPLETED,
 ]
+
+const viewerStatusOptions = [
+  STATUSES.NEW,
+  STATUSES.DRAFT,
+  STATUSES.ON_APPROVAL,
+  STATUSES.NEED_REVIEW,
+  STATUSES.COMPLETED,
+]
+
+const statusOptions = computed(() =>
+  auth.isViewer ? viewerStatusOptions : approvalStatusOptions
+)
 
 function resolveStatus(row) {
   return getMyApprovalDisplayStatus(auth.actorRole, row)
