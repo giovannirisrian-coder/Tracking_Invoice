@@ -42,6 +42,9 @@
               </td>
               <td v-for="col in columns" :key="col.key">
                 <StatusBadge v-if="col.key === 'status'" :status="getDisplayStatus(row)" />
+                <span v-else-if="col.key === 'currentTeam'" class="current-team">
+                  {{ getCurrentTeam(row) }}
+                </span>
                 <span v-else>{{ formatCell(row, col) }}</span>
               </td>
               <td v-if="showActions" class="actions-cell" @click.stop>
@@ -91,6 +94,7 @@ import StatusBadge from '../common/StatusBadge.vue'
 import ApprovalTimeline from '../common/ApprovalTimeline.vue'
 import TablePagination from '../common/TablePagination.vue'
 import { usePagination } from '../../composables/usePagination'
+import { getCurrentTeam } from '../../utils/workflow'
 
 const props = defineProps({
   rows: { type: Array, required: true },
@@ -121,6 +125,7 @@ const columns = [
   { key: 'invoiceNumber', label: 'Invoice Number' },
   { key: 'transactionType', label: 'Transaction Type' },
   { key: 'status', label: 'Status' },
+  { key: 'currentTeam', label: 'Current Team' },
 ]
 
 function getDisplayStatus(row) {
@@ -139,7 +144,9 @@ const filteredRows = computed(() => {
     const q = search.value.toLowerCase()
     result = result.filter((r) =>
       columns.some((col) => {
-        const val = col.key === 'status' ? getDisplayStatus(r) : r[col.key]
+        let val = r[col.key]
+        if (col.key === 'status') val = getDisplayStatus(r)
+        if (col.key === 'currentTeam') val = getCurrentTeam(r)
         return val && String(val).toLowerCase().includes(q)
       })
     )
@@ -225,6 +232,10 @@ function toggleExpand(id) {
 }
 .data-row:hover { background: #f9fafb; }
 .data-row.row-expanded { background: #f8fafc; }
+.current-team {
+  font-weight: 600;
+  color: #374151;
+}
 .expand-cell {
   padding: 0.75rem 0.5rem !important;
   width: 2.5rem;

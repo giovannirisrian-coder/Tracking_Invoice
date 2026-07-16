@@ -196,6 +196,44 @@ export function getStageLabel(stage, pendingApprovals = []) {
   return labels[stage] || stage
 }
 
+/**
+ * Department(s) currently responsible for the transaction.
+ * Keep this status-first so completed requests never retain a stale workflow owner.
+ */
+export function getCurrentTeam(transaction) {
+  if (!transaction) return ''
+
+  const { status, workflowStage } = transaction
+
+  if (status === STATUSES.NEW || status === STATUSES.DRAFT) return 'MSCS'
+  if (status === STATUSES.COMPLETED) return ''
+
+  if (status === STATUSES.NEED_REVIEW) {
+    return workflowStage === WORKFLOW_STAGES.SSU1 ? 'SSU' : 'MSCS'
+  }
+
+  if (![STATUSES.ON_APPROVAL, STATUSES.NEED_APPROVAL].includes(status)) return ''
+
+  if (workflowStage === WORKFLOW_STAGES.PARALLEL) {
+    const pending = transaction.pendingApprovals || []
+    const teams = []
+    if (pending.includes('sales')) teams.push('Sales')
+    if (pending.includes('ssu0')) teams.push('SSU')
+    return teams.join(' & ')
+  }
+
+  const stageTeams = {
+    [WORKFLOW_STAGES.SALES]: 'Sales',
+    [WORKFLOW_STAGES.SSU0]: 'SSU',
+    [WORKFLOW_STAGES.SSU1]: 'SSU',
+    [WORKFLOW_STAGES.TAX]: 'Tax',
+    [WORKFLOW_STAGES.SSU2]: 'SSU',
+    [WORKFLOW_STAGES.BANKING]: 'Banking',
+  }
+
+  return stageTeams[workflowStage] || ''
+}
+
 function formatRole(role) {
   const map = { sales: 'Sales', ssu0: 'SSU 0' }
   return map[role] || role
