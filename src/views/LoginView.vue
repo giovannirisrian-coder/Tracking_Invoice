@@ -121,35 +121,35 @@
           <p class="role-label">Select a role to explore the mockup interface</p>
           <div class="role-grid">
             <button
-              v-for="role in roles"
-              :key="role"
+              v-for="persona in loginPersonas"
+              :key="persona.id"
               type="button"
               class="role-card"
-              :class="{ active: selectedRole === role }"
-              @click="selectRole(role)"
+              :class="{ active: selectedPersona === persona.id }"
+              @click="selectPersona(persona)"
             >
-              <span class="role-icon" :class="`role-icon--${role.toLowerCase().replace(/\s+/g, '-')}`">
-                <svg v-if="role === 'Super Admin'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <span class="role-icon" :class="`role-icon--${persona.iconKey}`">
+                <svg v-if="persona.iconKey === 'super-admin'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
                 </svg>
-                <svg v-else-if="role === 'MSCS'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <svg v-else-if="persona.iconKey === 'mscs'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/>
                 </svg>
-                <svg v-else-if="role === 'Sales'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <svg v-else-if="persona.iconKey === 'sales'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/>
                 </svg>
-                <svg v-else-if="role === 'SSU'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <svg v-else-if="persona.iconKey === 'ssu'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/>
                 </svg>
-                <svg v-else-if="role === 'Tax'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <svg v-else-if="persona.iconKey === 'tax'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/>
                 </svg>
                 <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M3 21h18M3 10h18M5 6l7-3 7 3M4 10v11M20 10v11M8 14v3M12 14v3M16 14v3"/>
                 </svg>
               </span>
-              <span class="role-name">{{ role }}</span>
-              <span class="role-desc">{{ roleDescriptions[role] }}</span>
+              <span class="role-name">{{ persona.label }}</span>
+              <span class="role-desc">{{ persona.description }}</span>
             </button>
           </div>
         </div>
@@ -165,7 +165,7 @@ import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import { useUsersStore } from '../stores/users'
-import { ROLES, getDefaultRouteForRole } from '../utils/workflow'
+import { getDefaultRouteForUser } from '../utils/workflow'
 import { toastSuccess, toastError, toastMessages } from '../utils/toast'
 
 const auth = useAuthStore()
@@ -177,27 +177,26 @@ const password = ref('')
 const showPassword = ref(false)
 const emailFocused = ref(false)
 const passwordFocused = ref(false)
-const selectedRole = ref('')
+const selectedPersona = ref('')
 const loginError = ref('')
 
-const roles = ROLES
 const currentYear = new Date().getFullYear()
 
-const roleDescriptions = {
-  'Super Admin': 'System administration',
-  MSCS: 'Request & submission',
-  Sales: 'Export approvals',
-  SSU: 'Document verification',
-  Tax: 'Tax compliance review',
-  Banking: 'Payment processing',
-}
+const loginPersonas = [
+  { id: 'super-admin', label: 'Super Admin', description: 'User management', iconKey: 'super-admin', match: (u) => u.role === 'Super Admin' && u.status === 'Active' },
+  { id: 'mscs', label: 'Admin · MSCS', description: 'Request & submission', iconKey: 'mscs', match: (u) => u.role === 'Admin' && u.department === 'MSCS' && u.status === 'Active' },
+  { id: 'sales', label: 'Admin · Sales', description: 'Export approvals', iconKey: 'sales', match: (u) => u.role === 'Admin' && u.department === 'Sales' && u.status === 'Active' },
+  { id: 'ssu', label: 'Admin · SSU', description: 'Document verification', iconKey: 'ssu', match: (u) => u.role === 'Admin' && u.department === 'SSU' && u.status === 'Active' },
+  { id: 'tax', label: 'Admin · Tax', description: 'Tax compliance review', iconKey: 'tax', match: (u) => u.role === 'Admin' && u.department === 'Tax' && u.status === 'Active' },
+  { id: 'banking', label: 'Admin · Banking', description: 'Payment processing', iconKey: 'banking', match: (u) => u.role === 'Admin' && u.department === 'Banking' && u.status === 'Active' },
+]
 
 const canSubmit = computed(() => email.value.trim().length > 0 && password.value.length > 0)
 
-function selectRole(role) {
-  selectedRole.value = role
+function selectPersona(persona) {
+  selectedPersona.value = persona.id
   loginError.value = ''
-  const user = usersStore.users.find((u) => u.role === role)
+  const user = usersStore.users.find(persona.match)
   if (user) {
     email.value = user.email
     password.value = '••••••••'
@@ -209,7 +208,7 @@ function handleLogin() {
   const result = auth.login(email.value.trim())
   if (result.ok) {
     toastSuccess(toastMessages.loginSuccess(auth.currentUser.name))
-    router.push({ name: getDefaultRouteForRole(auth.userRole) })
+    router.push({ name: getDefaultRouteForUser(auth.currentUser) })
     return
   }
   if (result.reason === 'inactive') {

@@ -15,11 +15,19 @@ export const useUsersStore = defineStore('users', () => {
   }
 
   function createUser(userData) {
+    const now = new Date().toISOString()
+    const viewDashboard = userData.viewDashboard !== false
     const user = {
       id: crypto.randomUUID(),
       name: userData.name,
       email: userData.email,
       role: userData.role,
+      department: userData.role === 'Super Admin' ? '' : (userData.department || ''),
+      employeeId: userData.employeeId || '',
+      viewDashboard,
+      exportDashboard: viewDashboard && !!userData.exportDashboard,
+      lastLogin: null,
+      createdAt: now,
       status: USER_STATUS.ACTIVE,
     }
     users.value.push(user)
@@ -29,7 +37,14 @@ export const useUsersStore = defineStore('users', () => {
   function updateUser(id, userData) {
     const idx = users.value.findIndex((u) => u.id === id)
     if (idx === -1) return null
-    users.value[idx] = { ...users.value[idx], ...userData }
+    const next = { ...users.value[idx], ...userData }
+    if (next.role === 'Super Admin') {
+      next.department = ''
+    }
+    if (next.viewDashboard === false) {
+      next.exportDashboard = false
+    }
+    users.value[idx] = next
     return users.value[idx]
   }
 

@@ -34,11 +34,11 @@ const approvalStatusOptions = [
 ]
 
 function resolveStatus(row) {
-  return getMyApprovalDisplayStatus(auth.userRole, row)
+  return getMyApprovalDisplayStatus(auth.actorRole, row)
 }
 
 const filteredTransactions = computed(() => {
-  const role = auth.userRole
+  const role = auth.actorRole
   return txStore.transactions.filter((tx) => {
     if (role === 'Sales') {
       return tx.workflowStage === WORKFLOW_STAGES.SALES ||
@@ -69,7 +69,8 @@ const filteredTransactions = computed(() => {
 })
 
 function canEdit(row) {
-  return canRoleEdit(auth.userRole, row)
+  if (auth.isViewer) return false
+  return canRoleEdit(auth.actorRole, row)
 }
 
 function goToDetail(row) {

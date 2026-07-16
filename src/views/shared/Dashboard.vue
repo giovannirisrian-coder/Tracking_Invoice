@@ -1,5 +1,14 @@
 <template>
   <div class="dashboard">
+    <div v-if="auth.canExportDashboard" class="dashboard-toolbar">
+      <button type="button" class="export-btn" title="Export Dashboard" @click="handleExportPlaceholder">
+        <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+          <path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clip-rule="evenodd"/>
+        </svg>
+        Export
+      </button>
+    </div>
+
     <!-- Filter Bar -->
     <section class="filter-bar card">
       <div class="filter-group">
@@ -219,6 +228,7 @@ import {
 } from '../../utils/dashboard'
 import { formatCurrency, formatDate, formatNumber } from '../../utils/formatters'
 import StatusBadge from '../../components/common/StatusBadge.vue'
+import { toastSuccess } from '../../utils/toast'
 
 const auth = useAuthStore()
 const txStore = useTransactionsStore()
@@ -238,11 +248,15 @@ const hasActiveFilters = computed(() =>
 )
 
 const metrics = computed(() =>
-  buildDashboardMetrics(filteredTransactions.value, auth.userRole)
+  buildDashboardMetrics(filteredTransactions.value, auth.actorRole)
 )
 
 function clearFilters() {
   Object.assign(filters, DEFAULT_DASHBOARD_FILTERS)
+}
+
+function handleExportPlaceholder() {
+  toastSuccess('Dashboard export will be available in a future release')
 }
 
 const kpiCards = computed(() => {
@@ -312,6 +326,38 @@ function agingClass(days) {
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
+}
+
+.dashboard-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: -0.5rem;
+}
+
+.export-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 0.5rem;
+  background: white;
+  color: #374151;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.export-btn svg {
+  width: 1rem;
+  height: 1rem;
+  color: #6b7280;
+}
+
+.export-btn:hover {
+  background: #f9fafb;
+  border-color: #d1d5db;
 }
 
 /* Filter Bar */

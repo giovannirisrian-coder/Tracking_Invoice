@@ -25,7 +25,10 @@ const ROLE_DISPLAY = {
 }
 
 function getUserForRole(role) {
-  const user = mockUsers.find((u) => u.role === role)
+  const user =
+    mockUsers.find((u) => u.role === 'Admin' && u.department === role && u.status === 'Active') ||
+    mockUsers.find((u) => u.role === 'Admin' && u.department === role) ||
+    mockUsers.find((u) => u.role === role)
   return user?.name ?? role
 }
 

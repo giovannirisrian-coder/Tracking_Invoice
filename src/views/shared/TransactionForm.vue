@@ -173,7 +173,7 @@
     <ApprovalModal
       :show="showModal"
       :title="`Approval - ${transaction.salesOrder}`"
-      :show-correction="auth.userRole === 'Banking'"
+      :show-correction="auth.actorRole === 'Banking'"
       @close="showModal = false"
       @submit="handleApproval"
     />
@@ -220,7 +220,7 @@ watch(transaction, (tx) => {
   }
 }, { immediate: true })
 
-const role = computed(() => auth.userRole)
+const role = computed(() => auth.actorRole)
 const isMSCS = computed(() => role.value === 'MSCS')
 
 const formTitle = computed(() => {
@@ -236,15 +236,15 @@ const showSaveAsDraft = computed(() => {
   return status === STATUSES.NEW || status === STATUSES.DRAFT
 })
 
-const canEditMSCS = computed(() => isMSCS.value)
+const canEditMSCS = computed(() => isMSCS.value && !auth.isViewer)
 const canEditSSU1 = computed(() => {
-  if (role.value !== 'SSU') return false
+  if (auth.isViewer || role.value !== 'SSU') return false
   if (transaction.value?.status === STATUSES.NEED_REVIEW &&
       transaction.value?.workflowStage === WORKFLOW_STAGES.SSU1) return true
   return transaction.value?.workflowStage === WORKFLOW_STAGES.SSU1
 })
-const canEditTax = computed(() => role.value === 'Tax' && transaction.value?.workflowStage === WORKFLOW_STAGES.TAX)
-const canEditBanking = computed(() => role.value === 'Banking' && transaction.value?.workflowStage === WORKFLOW_STAGES.BANKING)
+const canEditTax = computed(() => !auth.isViewer && role.value === 'Tax' && transaction.value?.workflowStage === WORKFLOW_STAGES.TAX)
+const canEditBanking = computed(() => !auth.isViewer && role.value === 'Banking' && transaction.value?.workflowStage === WORKFLOW_STAGES.BANKING)
 
 const isSSUReadOnly = computed(() => role.value === 'SSU' && isSSUReadOnlyStage(transaction.value))
 const ssuSubStage = computed(() => getSSUSubStage(transaction.value))
@@ -262,7 +262,7 @@ const showBankingSection = computed(() =>
 )
 
 const showApprovalActions = computed(() => {
-  if (!transaction.value) return false
+  if (!transaction.value || auth.isViewer) return false
   if (role.value === 'SSU' && isSSUReadOnlyStage(transaction.value)) {
     return canRoleActOnTransaction('SSU', transaction.value)
   }
@@ -271,10 +271,11 @@ const showApprovalActions = computed(() => {
 })
 
 const isNeedApprovalTurn = computed(() =>
-  transaction.value && canRoleActOnTransaction(role.value, transaction.value)
+  !auth.isViewer && transaction.value && canRoleActOnTransaction(role.value, transaction.value)
 )
 
 const isSSU1NeedReviewResubmit = computed(() =>
+  !auth.isViewer &&
   role.value === 'SSU' &&
   transaction.value?.workflowStage === WORKFLOW_STAGES.SSU1 &&
   transaction.value?.status === STATUSES.NEED_REVIEW
@@ -298,11 +299,13 @@ const showFormSubmit = computed(() =>
 )
 
 const hasFormActions = computed(() =>
-  isMSCS.value ||
-  showApprovalActions.value ||
-  showBankingApprovalOnly.value ||
-  showSubmitOnly.value ||
-  showFormSubmit.value
+  !auth.isViewer && (
+    isMSCS.value ||
+    showApprovalActions.value ||
+    showBankingApprovalOnly.value ||
+    showSubmitOnly.value ||
+    showFormSubmit.value
+  )
 )
 
 const sapFields = [

@@ -34,7 +34,7 @@
         <div class="user-avatar">{{ initials }}</div>
         <div class="user-details">
           <span class="user-name">{{ auth.currentUser?.name }}</span>
-          <span class="user-role">{{ auth.currentUser?.role }}</span>
+          <span class="user-role">{{ userRoleLabel }}</span>
         </div>
       </div>
       <button class="logout-btn" @click="handleLogout" :title="'Logout'">
@@ -62,17 +62,29 @@ const initials = computed(() => {
   return name.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase()
 })
 
+const userRoleLabel = computed(() => {
+  const user = auth.currentUser
+  if (!user) return ''
+  if (user.role === 'Admin' && user.department) {
+    return `${user.role} · ${user.department}`
+  }
+  return user.role
+})
+
 const dashboardIcon = '<svg viewBox="0 0 20 20" fill="currentColor"><path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z"/></svg>'
 
 const menuItems = computed(() => {
   const role = auth.userRole
-  const items = [
-    {
+  const actor = auth.actorRole
+  const items = []
+
+  if (auth.canViewDashboard) {
+    items.push({
       path: '/dashboard',
       label: 'Dashboard',
       icon: dashboardIcon,
-    },
-  ]
+    })
+  }
 
   if (role === 'Super Admin') {
     items.push({
@@ -81,7 +93,7 @@ const menuItems = computed(() => {
       icon: '<svg viewBox="0 0 20 20" fill="currentColor"><path d="M9 6a3 3 0 11-6 0 3 3 0 016 0zM17 6a3 3 0 11-6 0 3 3 0 016 0zM12.93 17c.046-.327.07-.66.07-1a6.97 6.97 0 00-1.5-4.33A5 5 0 0119 16v1h-6.07zM6 11a5 5 0 015 5v1H1v-1a5 5 0 015-5z"/></svg>',
     })
   }
-  if (role === 'MSCS') {
+  if (actor === 'MSCS') {
     items.push({
       path: '/create-new',
       label: 'Create New',
@@ -93,7 +105,7 @@ const menuItems = computed(() => {
       icon: '<svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M6 2a2 2 0 00-2 2v12a2 2 0 002 2h8a2 2 0 002-2V7.414A2 2 0 0015.414 6L10 2.586A2 2 0 008.586 2H6zm5 6a1 1 0 10-2 0v3.586l-1.293-1.293a1 1 0 10-1.414 1.414l3 3a1 1 0 001.414 0l3-3a1 1 0 00-1.414-1.414L11 11.586V8z" clip-rule="evenodd"/></svg>',
     })
   }
-  if (['Sales', 'SSU', 'Tax', 'Banking'].includes(role)) {
+  if (['Sales', 'SSU', 'Tax', 'Banking'].includes(actor)) {
     items.push({
       path: '/my-approval',
       label: 'My Approval',

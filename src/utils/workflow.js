@@ -1,16 +1,47 @@
-﻿export const ROLES = ['Super Admin', 'MSCS', 'Sales', 'SSU', 'Tax', 'Banking']
+﻿/** Permission tiers (User Management Role field) */
+export const ROLES = ['Super Admin', 'Admin', 'Viewer']
 
-const DEFAULT_ROUTE_BY_ROLE = {
-  'Super Admin': 'UserManagement',
-  MSCS: 'MyRequest',
-  Sales: 'MyApproval',
-  SSU: 'MyApproval',
-  Tax: 'MyApproval',
-  Banking: 'MyApproval',
+/** Organizational departments (includes UI placeholders Treasury & Marketing) */
+export const DEPARTMENTS = ['MSCS', 'Sales', 'SSU', 'Tax', 'Banking', 'Treasury', 'Marketing']
+
+/** Departments that map to workflow approval actors */
+export const WORKFLOW_DEPARTMENTS = ['MSCS', 'Sales', 'SSU', 'Tax', 'Banking']
+
+/**
+ * Resolves the workflow actor identity for permission checks.
+ * Admin + Department (e.g. Tax) acts as that team node; Viewer/Super Admin have none.
+ */
+export function getActorRole(user) {
+  if (!user || user.role === 'Viewer' || user.role === 'Super Admin') return null
+  if (user.role === 'Admin' && WORKFLOW_DEPARTMENTS.includes(user.department)) {
+    return user.department
+  }
+  return null
 }
 
+export function isReadOnlyUser(user) {
+  return user?.role === 'Viewer'
+}
+
+export function getDefaultRouteForUser(user) {
+  if (!user) return 'Login'
+  if (user.role === 'Super Admin') return 'UserManagement'
+  if (user.role === 'Viewer') return 'Dashboard'
+  if (user.role === 'Admin') {
+    if (user.department === 'MSCS') return 'MyRequest'
+    if (['Sales', 'SSU', 'Tax', 'Banking'].includes(user.department)) return 'MyApproval'
+    return 'Dashboard'
+  }
+  return 'Dashboard'
+}
+
+/** @deprecated Prefer getDefaultRouteForUser — kept for callers that only have a role string */
 export function getDefaultRouteForRole(role) {
-  return DEFAULT_ROUTE_BY_ROLE[role] ?? 'Login'
+  if (role === 'Super Admin') return 'UserManagement'
+  if (role === 'Viewer' || role === 'Admin') return 'Dashboard'
+  if (role === 'MSCS') return 'MyRequest'
+  if (['Sales', 'SSU', 'Tax', 'Banking'].includes(role)) return 'MyApproval'
+  return 'Login'
 }
 
 export const USER_STATUS = {

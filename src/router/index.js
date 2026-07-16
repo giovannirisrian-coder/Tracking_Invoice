@@ -1,6 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
-import { getDefaultRouteForRole } from '../utils/workflow'
+import { getDefaultRouteForUser } from '../utils/workflow'
 
 const routes = [
   {
@@ -18,7 +18,7 @@ const routes = [
         path: '',
         redirect: () => {
           const auth = useAuthStore()
-          return { name: getDefaultRouteForRole(auth.userRole) }
+          return { name: getDefaultRouteForUser(auth.currentUser) }
         },
       },
       {
@@ -36,19 +36,19 @@ const routes = [
         path: 'create-new',
         name: 'CreateNew',
         component: () => import('../views/mscs/CreateNew.vue'),
-        meta: { roles: ['MSCS'] },
+        meta: { actorRoles: ['MSCS'] },
       },
       {
         path: 'my-request',
         name: 'MyRequest',
         component: () => import('../views/mscs/MyRequest.vue'),
-        meta: { roles: ['MSCS'] },
+        meta: { actorRoles: ['MSCS'] },
       },
       {
         path: 'my-approval',
         name: 'MyApproval',
         component: () => import('../views/shared/MyApproval.vue'),
-        meta: { roles: ['Sales', 'SSU', 'Tax', 'Banking'] },
+        meta: { actorRoles: ['Sales', 'SSU', 'Tax', 'Banking'] },
       },
       {
         path: 'transaction/:id',
@@ -75,10 +75,16 @@ router.beforeEach((to) => {
     return { name: 'Login' }
   }
   if (to.meta.guest && auth.isAuthenticated) {
-    return { name: getDefaultRouteForRole(auth.userRole) }
+    return { name: getDefaultRouteForUser(auth.currentUser) }
   }
   if (to.meta.roles && !to.meta.roles.includes(auth.userRole)) {
-    return { name: getDefaultRouteForRole(auth.userRole) }
+    return { name: getDefaultRouteForUser(auth.currentUser) }
+  }
+  if (to.meta.actorRoles && !to.meta.actorRoles.includes(auth.actorRole)) {
+    return { name: getDefaultRouteForUser(auth.currentUser) }
+  }
+  if (to.name === 'TransactionEdit' && auth.isViewer) {
+    return { name: 'TransactionDetail', params: { id: to.params.id } }
   }
 })
 

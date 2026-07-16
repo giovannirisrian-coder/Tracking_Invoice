@@ -119,7 +119,7 @@
     <ApprovalModal
       :show="showModal"
       :title="`Approval - ${transaction.salesOrder}`"
-      :show-correction="auth.userRole === 'Banking'"
+      :show-correction="auth.actorRole === 'Banking'"
       @close="showModal = false"
       @submit="handleApproval"
     />
@@ -161,8 +161,8 @@ const stageLabel = computed(() => {
 })
 
 const showApprovalButton = computed(() => {
-  if (!transaction.value) return false
-  const role = auth.userRole
+  if (!transaction.value || auth.isViewer) return false
+  const role = auth.actorRole
   if (!canRoleActOnTransaction(role, transaction.value)) return false
 
   // Form-based stages: approval must be done via the Edit form Submit action
@@ -175,12 +175,12 @@ const showApprovalButton = computed(() => {
 })
 
 const isVerifyAction = computed(() =>
-  auth.userRole === 'SSU' && isSSUReadOnlyStage(transaction.value)
+  auth.actorRole === 'SSU' && isSSUReadOnlyStage(transaction.value)
 )
 
 const actionButtonLabel = computed(() => {
   if (isVerifyAction.value) return 'Verify'
-  if (auth.userRole === 'Sales') return 'Approve'
+  if (auth.actorRole === 'Sales') return 'Approve'
   return 'Approval'
 })
 
@@ -236,7 +236,7 @@ function handleApproval({ decision, comment, correction }) {
     return
   }
   const result = txStore.processApproval(transaction.value.id, {
-    role: auth.userRole,
+    role: auth.actorRole,
     decision,
     comment,
     correction,
