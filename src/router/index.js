@@ -42,13 +42,13 @@ const routes = [
         path: 'my-request',
         name: 'MyRequest',
         component: () => import('../views/mscs/MyRequest.vue'),
-        meta: { actorRoles: ['MSCS'] },
+        meta: { actorRoles: ['MSCS'], allowViewer: true },
       },
       {
         path: 'my-approval',
         name: 'MyApproval',
         component: () => import('../views/shared/MyApproval.vue'),
-        meta: { actorRoles: ['Sales', 'SSU', 'Tax', 'Banking'] },
+        meta: { actorRoles: ['Sales', 'SSU', 'Tax', 'Banking'], allowViewer: true },
       },
       {
         path: 'transaction/:id',
@@ -80,8 +80,12 @@ router.beforeEach((to) => {
   if (to.meta.roles && !to.meta.roles.includes(auth.userRole)) {
     return { name: getDefaultRouteForUser(auth.currentUser) }
   }
-  if (to.meta.actorRoles && !to.meta.actorRoles.includes(auth.actorRole)) {
-    return { name: getDefaultRouteForUser(auth.currentUser) }
+  if (to.meta.actorRoles) {
+    const allowedByActor = to.meta.actorRoles.includes(auth.actorRole)
+    const allowedAsViewer = to.meta.allowViewer && auth.isViewer
+    if (!allowedByActor && !allowedAsViewer) {
+      return { name: getDefaultRouteForUser(auth.currentUser) }
+    }
   }
   if (to.name === 'TransactionEdit' && auth.isViewer) {
     return { name: 'TransactionDetail', params: { id: to.params.id } }
