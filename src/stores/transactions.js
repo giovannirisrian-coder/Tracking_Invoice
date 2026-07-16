@@ -55,6 +55,7 @@ export const useTransactionsStore = defineStore('transactions', () => {
   function createFromSAP(sapData, userName = null) {
     const transaction = createTransaction({
       ...sapData,
+      sapSyncAt: sapData.sapSyncAt ?? new Date().toISOString(),
       status: STATUSES.NEW,
       workflowStage: WORKFLOW_STAGES.MSCS,
     })

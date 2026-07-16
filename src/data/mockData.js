@@ -7,6 +7,7 @@ import {
 
 export function createTransaction(overrides = {}) {
   const countryCode = overrides.countryCode ?? 'ID'
+  const createdAt = overrides.createdAt ?? new Date().toISOString()
   return {
     id: overrides.id ?? crypto.randomUUID(),
     salesOrder: overrides.salesOrder ?? '',
@@ -19,6 +20,7 @@ export function createTransaction(overrides = {}) {
     transportOrder: overrides.transportOrder ?? '',
     billOfLoadingDate: overrides.billOfLoadingDate ?? '',
     giDate: overrides.giDate ?? '',
+    sapSyncAt: overrides.sapSyncAt ?? createdAt,
     country: overrides.country ?? '',
     countryCode,
     files: {
@@ -45,7 +47,7 @@ export function createTransaction(overrides = {}) {
     pendingApprovals: overrides.pendingApprovals ?? [],
     returnPath: overrides.returnPath ?? null,
     approvalHistory: overrides.approvalHistory ?? [],
-    createdAt: overrides.createdAt ?? new Date().toISOString(),
+    createdAt,
     updatedAt: overrides.updatedAt ?? new Date().toISOString(),
   }
 }

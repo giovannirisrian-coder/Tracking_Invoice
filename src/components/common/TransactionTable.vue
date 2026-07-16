@@ -1,5 +1,34 @@
 <template>
   <div class="transaction-table-wrapper">
+    <div v-if="exportConfig" class="table-toolbar">
+      <div class="export-actions">
+        <button
+          type="button"
+          class="export-btn excel"
+          :disabled="filteredRows.length === 0"
+          title="Export current list to Excel"
+          @click="handleExportExcel"
+        >
+          <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path d="M3 3a1 1 0 011-1h4a1 1 0 011 1v2h2V3a1 1 0 011-1h4a1 1 0 011 1v14a1 1 0 01-1 1h-4a1 1 0 01-1-1v-2H9v2a1 1 0 01-1 1H4a1 1 0 01-1-1V3zm6 10V7h2v6H9zm-4 2h2V5H5v10zm10 0h-2V5h2v10z"/>
+          </svg>
+          <span>Export to Excel</span>
+        </button>
+        <button
+          type="button"
+          class="export-btn pdf"
+          :disabled="filteredRows.length === 0"
+          title="Export current list to PDF"
+          @click="handleExportPdf"
+        >
+          <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path fill-rule="evenodd" d="M4 2a2 2 0 00-2 2v12a2 2 0 002 2h8a2 2 0 002-2V8.414A2 2 0 0013.414 7L9 2.586A2 2 0 007.586 2H4zm4 6a1 1 0 011-1h.01a1 1 0 110 2H9a1 1 0 01-1-1zm-2 3a1 1 0 100 2h6a1 1 0 100-2H6zm0 3a1 1 0 100 2h4a1 1 0 100-2H6z" clip-rule="evenodd"/>
+          </svg>
+          <span>Export to PDF</span>
+        </button>
+      </div>
+      <span class="export-summary">{{ filteredRows.length }} request{{ filteredRows.length === 1 ? '' : 's' }}</span>
+    </div>
     <SearchFilter
       v-model:search="search"
       v-model:status-filter="statusFilter"
@@ -95,6 +124,21 @@ import ApprovalTimeline from '../common/ApprovalTimeline.vue'
 import TablePagination from '../common/TablePagination.vue'
 import { usePagination } from '../../composables/usePagination'
 import { getCurrentTeam } from '../../utils/workflow'
+import { exportToExcel, exportToPdf } from '../../utils/exportFile'
+import { toastSuccess, toastError } from '../../utils/toast'
+
+const defaultColumns = [
+  { key: 'salesOrder', label: 'Sales Order' },
+  { key: 'customer', label: 'Customer' },
+  { key: 'processOrder', label: 'Process Order' },
+  { key: 'deliveryNumber', label: 'Delivery Number' },
+  { key: 'transportOrder', label: 'Transport Order' },
+  { key: 'readinessStatus', label: 'Readiness Status' },
+  { key: 'invoiceNumber', label: 'Invoice Number' },
+  { key: 'transactionType', label: 'Transaction Type' },
+  { key: 'status', label: 'Status' },
+  { key: 'currentTeam', label: 'Current Team' },
+]
 
 const props = defineProps({
   rows: { type: Array, required: true },
@@ -102,6 +146,8 @@ const props = defineProps({
   editChecker: { type: Function, default: () => false },
   statusResolver: { type: Function, default: null },
   statusOptions: { type: Array, default: null },
+  columns: { type: Array, default: null },
+  exportConfig: { type: Object, default: null },
 })
 
 defineEmits(['view', 'edit'])
@@ -115,18 +161,7 @@ const defaultStatusOptions = ['New', 'Draft', 'On Approval', 'Rejected', 'Comple
 const resolvedStatusOptions = computed(() => props.statusOptions ?? defaultStatusOptions)
 const typeOptions = ['Domestic', 'Export']
 
-const columns = [
-  { key: 'salesOrder', label: 'Sales Order' },
-  { key: 'customer', label: 'Customer' },
-  { key: 'processOrder', label: 'Process Order' },
-  { key: 'deliveryNumber', label: 'Delivery Number' },
-  { key: 'transportOrder', label: 'Transport Order' },
-  { key: 'readinessStatus', label: 'Readiness Status' },
-  { key: 'invoiceNumber', label: 'Invoice Number' },
-  { key: 'transactionType', label: 'Transaction Type' },
-  { key: 'status', label: 'Status' },
-  { key: 'currentTeam', label: 'Current Team' },
-]
+const columns = computed(() => props.columns ?? defaultColumns)
 
 function getDisplayStatus(row) {
   return props.statusResolver ? props.statusResolver(row) : row.status
@@ -143,10 +178,11 @@ const filteredRows = computed(() => {
   if (search.value) {
     const q = search.value.toLowerCase()
     result = result.filter((r) =>
-      columns.some((col) => {
+      columns.value.some((col) => {
         let val = r[col.key]
         if (col.key === 'status') val = getDisplayStatus(r)
         if (col.key === 'currentTeam') val = getCurrentTeam(r)
+        if (col.format) val = col.format(val, r)
         return val && String(val).toLowerCase().includes(q)
       })
     )
@@ -173,7 +209,37 @@ const {
 function formatCell(row, col) {
   const val = row[col.key]
   if (val == null || val === '') return '-'
+  if (col.format) return col.format(val, row)
   return val
+}
+
+const exportHeaders = computed(() =>
+  columns.value.map((col) => ({
+    key: col.key,
+    label: col.label,
+    value: (row) => {
+      if (col.key === 'status') return getDisplayStatus(row) || '-'
+      if (col.key === 'currentTeam') return getCurrentTeam(row) || '-'
+      return formatCell(row, col)
+    },
+  }))
+)
+
+function handleExportExcel() {
+  const filename = props.exportConfig?.filename || 'requests-export'
+  exportToExcel(exportHeaders.value, filteredRows.value, filename)
+  toastSuccess('Request list exported to Excel')
+}
+
+function handleExportPdf() {
+  const title = props.exportConfig?.title || 'Request List'
+  const filename = props.exportConfig?.filename || 'requests-export'
+  const opened = exportToPdf(title, exportHeaders.value, filteredRows.value, filename)
+  if (opened) {
+    toastSuccess('PDF export opened — use Print to save')
+  } else {
+    toastError('Allow pop-ups to export the request list to PDF')
+  }
 }
 
 function canEdit(row) {
@@ -196,6 +262,58 @@ function toggleExpand(id) {
 </script>
 
 <style scoped>
+.table-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.export-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+}
+.export-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5625rem 0.875rem;
+  border: 1px solid #dbe2ea;
+  border-radius: 0.5rem;
+  background: #ffffff;
+  color: #374151;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.04);
+  transition: background 0.15s, border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+}
+.export-btn svg {
+  width: 1rem;
+  height: 1rem;
+}
+.export-btn.excel svg { color: #15803d; }
+.export-btn.pdf svg { color: #dc2626; }
+.export-btn:hover:not(:disabled) {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+  box-shadow: 0 2px 5px rgb(15 23 42 / 0.08);
+  transform: translateY(-1px);
+}
+.export-btn:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+.export-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.export-summary {
+  color: #64748b;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
 .table-container {
   background: white;
   border-radius: 0.75rem;
