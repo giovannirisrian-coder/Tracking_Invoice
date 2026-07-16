@@ -66,7 +66,8 @@
     </div>
 
     <div class="table-container">
-      <table class="data-table">
+      <div class="table-scroll-content">
+        <table class="data-table">
         <thead>
           <tr>
             <th>Name</th>
@@ -80,13 +81,18 @@
             <th>View Dashboard</th>
             <th>Export Dashboard</th>
             <th>Last Login</th>
+            <th>Last Activity</th>
+            <th>Last IP Address</th>
+            <th>Created By</th>
             <th>Created At</th>
+            <th>Updated By</th>
+            <th>Updated At</th>
             <th>Actions</th>
           </tr>
         </thead>
         <tbody>
           <tr v-if="filteredUsers.length === 0">
-            <td colspan="13" class="empty-row">No users found</td>
+            <td colspan="18" class="empty-row">No users found</td>
           </tr>
           <tr v-for="user in paginatedUsers" :key="user.id">
             <td>{{ user.name }}</td>
@@ -112,7 +118,12 @@
               </span>
             </td>
             <td class="datetime-cell">{{ formatDateTime(user.lastLogin) }}</td>
+            <td class="activity-cell">{{ user.lastActivity || '—' }}</td>
+            <td class="ip-address-cell">{{ user.lastIpAddress || '—' }}</td>
+            <td>{{ user.createdBy || '—' }}</td>
             <td class="datetime-cell">{{ formatDateTime(user.createdAt) }}</td>
+            <td>{{ user.updatedBy || '—' }}</td>
+            <td class="datetime-cell">{{ formatDateTime(user.updatedAt) }}</td>
             <td class="actions-cell">
               <button class="action-btn edit" title="Edit" @click="openEdit(user)">
                 <svg viewBox="0 0 20 20" fill="currentColor"><path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z"/></svg>
@@ -120,21 +131,22 @@
             </td>
           </tr>
         </tbody>
-      </table>
-      <TablePagination
-        :current-page="currentPage"
-        :total-pages="totalPages"
-        :total-items="totalItems"
-        :range-start="rangeStart"
-        :range-end="rangeEnd"
-        :page-size="pageSize"
-        :visible-pages="visiblePages"
-        :page-size-options="pageSizeOptions"
-        @previous="goToPrevious"
-        @next="goToNext"
-        @go-to-page="goToPage"
-        @update:page-size="setPageSize"
-      />
+        </table>
+        <TablePagination
+          :current-page="currentPage"
+          :total-pages="totalPages"
+          :total-items="totalItems"
+          :range-start="rangeStart"
+          :range-end="rangeEnd"
+          :page-size="pageSize"
+          :visible-pages="visiblePages"
+          :page-size-options="pageSizeOptions"
+          @previous="goToPrevious"
+          @next="goToNext"
+          @go-to-page="goToPage"
+          @update:page-size="setPageSize"
+        />
+      </div>
     </div>
 
     <Teleport to="body">
@@ -205,6 +217,7 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { useUsersStore } from '../../stores/users'
+import { useAuthStore } from '../../stores/auth'
 import TablePagination from '../../components/common/TablePagination.vue'
 import { usePagination } from '../../composables/usePagination'
 import { ROLES, DEPARTMENTS, USER_STATUS } from '../../utils/workflow'
@@ -213,6 +226,7 @@ import { exportToExcel, exportToPdf } from '../../utils/exportFile'
 import { toastSuccess, toastError, toastMessages } from '../../utils/toast'
 
 const usersStore = useUsersStore()
+const authStore = useAuthStore()
 const roles = ROLES
 const departments = DEPARTMENTS
 const userStatuses = [USER_STATUS.ACTIVE, USER_STATUS.INACTIVE]
@@ -366,7 +380,12 @@ const exportHeaders = [
     value: (u) => formatYesNo(!!u.exportDashboard && u.viewDashboard !== false),
   },
   { key: 'lastLogin', label: 'Last Login', value: (u) => formatDateTime(u.lastLogin) },
+  { key: 'lastActivity', label: 'Last Activity', value: (u) => u.lastActivity || '—' },
+  { key: 'lastIpAddress', label: 'Last IP Address', value: (u) => u.lastIpAddress || '—' },
+  { key: 'createdBy', label: 'Created By', value: (u) => u.createdBy || '—' },
   { key: 'createdAt', label: 'Created At', value: (u) => formatDateTime(u.createdAt) },
+  { key: 'updatedBy', label: 'Updated By', value: (u) => u.updatedBy || '—' },
+  { key: 'updatedAt', label: 'Updated At', value: (u) => formatDateTime(u.updatedAt) },
 ]
 
 function handleExportExcel() {
@@ -413,6 +432,7 @@ function closeModal() {
 function saveUser() {
   const viewDashboard = !!form.value.viewDashboard
   const exportDashboard = viewDashboard && !!form.value.exportDashboard
+  const auditActor = authStore.currentUser?.name || 'System Administrator'
   const payload = {
     name: form.value.name,
     email: form.value.email,
@@ -421,6 +441,7 @@ function saveUser() {
     employeeId: form.value.employeeId,
     viewDashboard,
     exportDashboard,
+    auditActor,
   }
 
   if (editingUser.value) {
@@ -569,6 +590,10 @@ function saveUser() {
   border: 1px solid #e5e7eb;
   overflow-x: auto;
 }
+.table-scroll-content {
+  width: max-content;
+  min-width: 100%;
+}
 .data-table {
   width: 100%;
   border-collapse: collapse;
@@ -590,6 +615,14 @@ function saveUser() {
 }
 .datetime-cell {
   white-space: nowrap;
+  font-size: 0.8125rem;
+}
+.activity-cell {
+  min-width: 9rem;
+}
+.ip-address-cell {
+  white-space: nowrap;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 0.8125rem;
 }
 .data-table tbody tr:hover { background: #f9fafb; }

@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { mockTransactions, createTransaction } from '../data/mockData'
+import { useUsersStore } from './users'
 import {
   STATUSES,
   WORKFLOW_STAGES,
@@ -11,6 +12,7 @@ import {
   handleNeedReview,
   mapApproverRoleToKey,
   getSSUApproverKey,
+  isSSUReadOnlyStage,
 } from '../utils/workflow'
 
 function getSSUSubStageLabel(tx) {
@@ -20,6 +22,12 @@ function getSSUSubStageLabel(tx) {
   if (stage === WORKFLOW_STAGES.SSU2) return 'SSU II'
   if (stage === WORKFLOW_STAGES.PARALLEL) return 'SSU 0'
   return null
+}
+
+function recordFlowActivity(userName, activity, transaction) {
+  if (!userName || !activity || !transaction) return
+  const requestReference = transaction.salesOrder ? ` ${transaction.salesOrder}` : ''
+  useUsersStore().recordActivityByUserName(userName, `${activity}${requestReference}`)
 }
 
 export const useTransactionsStore = defineStore('transactions', () => {
@@ -44,22 +52,27 @@ export const useTransactionsStore = defineStore('transactions', () => {
     return updated
   }
 
-  function createFromSAP(sapData) {
+  function createFromSAP(sapData, userName = null) {
     const transaction = createTransaction({
       ...sapData,
       status: STATUSES.NEW,
       workflowStage: WORKFLOW_STAGES.MSCS,
     })
     transactions.value.unshift(transaction)
+    recordFlowActivity(userName, 'Created request', transaction)
     return transaction
   }
 
-  function saveDraft(id, data) {
-    return updateTransaction(id, {
+  function saveDraft(id, data, userName = null) {
+    const result = updateTransaction(id, {
       ...data,
       status: STATUSES.DRAFT,
       workflowStage: WORKFLOW_STAGES.MSCS,
     })
+    if (result) {
+      recordFlowActivity(userName, 'Saved draft request', result)
+    }
+    return result
   }
 
   function submitFromMSCS(id, data, userName = null) {
@@ -76,7 +89,7 @@ export const useTransactionsStore = defineStore('transactions', () => {
       userName,
     }
     const approvalHistory = [...(current.approvalHistory || []), historyEntry]
-    return updateTransaction(id, {
+    const result = updateTransaction(id, {
       ...data,
       status: STATUSES.ON_APPROVAL,
       workflowStage: stage,
@@ -85,6 +98,14 @@ export const useTransactionsStore = defineStore('transactions', () => {
       correction: null,
       approvalHistory,
     })
+    if (result) {
+      recordFlowActivity(
+        userName,
+        isResubmit ? 'Resubmitted request' : 'Submitted request',
+        result
+      )
+    }
+    return result
   }
 
   function processApproval(id, { role, decision, comment, correction, userName = null }) {
@@ -112,7 +133,11 @@ export const useTransactionsStore = defineStore('transactions', () => {
       if (role === 'Banking') {
         reviewUpdates.clearingIncomingStatus = 'BTF Rejected'
       }
-      return updateTransaction(id, reviewUpdates)
+      const result = updateTransaction(id, reviewUpdates)
+      if (result) {
+        recordFlowActivity(userName, 'Set Need Review for request', result)
+      }
+      return result
     }
 
     const approverKey = role === 'SSU' ? getSSUApproverKey(tx) : mapApproverRoleToKey(role)
@@ -134,7 +159,12 @@ export const useTransactionsStore = defineStore('transactions', () => {
       updates.clearingIncomingStatus = 'BTF Approved'
     }
 
-    return updateTransaction(id, updates)
+    const result = updateTransaction(id, updates)
+    if (result && decision === 'Approve' && userName) {
+      const activityType = role === 'SSU' && isSSUReadOnlyStage(tx) ? 'Verified' : 'Approved'
+      recordFlowActivity(userName, `${activityType} request`, result)
+    }
+    return result
   }
 
   return {

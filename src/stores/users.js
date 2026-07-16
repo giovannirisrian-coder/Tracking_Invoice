@@ -5,12 +5,24 @@ import { USER_STATUS } from '../utils/workflow'
 
 const STORAGE_KEY = 'tracking-invoice-users'
 
+function normalizeUser(user) {
+  return {
+    ...user,
+    createdBy: user.createdBy || 'System Administrator',
+    updatedBy: user.updatedBy || '',
+    updatedAt: user.updatedAt || null,
+    lastActivity: user.lastActivity || (user.lastLogin ? 'Login' : ''),
+    lastIpAddress: user.lastIpAddress || '',
+  }
+}
+
 function loadUsers() {
   try {
     const savedUsers = JSON.parse(localStorage.getItem(STORAGE_KEY))
-    return Array.isArray(savedUsers) ? savedUsers : [...mockUsers]
+    const source = Array.isArray(savedUsers) ? savedUsers : mockUsers
+    return source.map(normalizeUser)
   } catch {
-    return [...mockUsers]
+    return mockUsers.map(normalizeUser)
   }
 }
 
@@ -54,7 +66,12 @@ export const useUsersStore = defineStore('users', () => {
       viewDashboard,
       exportDashboard: viewDashboard && !!userData.exportDashboard,
       lastLogin: null,
+      lastActivity: 'Account Created',
+      lastIpAddress: '',
+      createdBy: userData.auditActor || 'System Administrator',
       createdAt: now,
+      updatedBy: '',
+      updatedAt: null,
       status: USER_STATUS.ACTIVE,
       activeAt: now,
       inactiveAt: null,
@@ -68,7 +85,13 @@ export const useUsersStore = defineStore('users', () => {
     const idx = users.value.findIndex((u) => u.id === id)
     if (idx === -1) return null
     const previous = users.value[idx]
-    const next = { ...previous, ...userData }
+    const { auditActor, ...changes } = userData
+    const next = { ...previous, ...changes }
+    if (auditActor) {
+      next.updatedBy = auditActor
+      next.updatedAt = new Date().toISOString()
+      next.lastActivity = 'Account Details Updated'
+    }
     if (next.role === 'Super Admin') {
       next.department = ''
     }
@@ -87,5 +110,20 @@ export const useUsersStore = defineStore('users', () => {
     return updateUser(id, { passwordUpdatedAt: new Date().toISOString() })
   }
 
-  return { users, getUserById, getUserByEmail, createUser, updateUser, updatePassword }
+  function recordActivityByUserName(userName, activity) {
+    if (!userName || !activity) return null
+    const user = users.value.find((item) => item.name === userName)
+    if (!user) return null
+    return updateUser(user.id, { lastActivity: activity })
+  }
+
+  return {
+    users,
+    getUserById,
+    getUserByEmail,
+    createUser,
+    updateUser,
+    updatePassword,
+    recordActivityByUserName,
+  }
 })

@@ -360,7 +360,11 @@ function saveDraft() {
     toastError(toastMessages.draftFailed)
     return
   }
-  const result = txStore.saveDraft(transaction.value.id, getFormData())
+  const result = txStore.saveDraft(
+    transaction.value.id,
+    getFormData(),
+    auth.currentUser?.name
+  )
   if (!result) {
     toastError(toastMessages.draftFailed)
     return

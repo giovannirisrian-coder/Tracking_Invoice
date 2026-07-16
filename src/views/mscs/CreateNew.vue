@@ -70,11 +70,13 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useTransactionsStore } from '../../stores/transactions'
+import { useAuthStore } from '../../stores/auth'
 import { formatNumber, parseNumber } from '../../utils/formatters'
 import { toastSuccess, toastError, toastMessages } from '../../utils/toast'
 
 const router = useRouter()
 const txStore = useTransactionsStore()
+const auth = useAuthStore()
 
 const sapFields = [
   { key: 'salesOrder', label: 'Sales Order', type: 'text', required: true },
@@ -142,11 +144,14 @@ function handleSubmit() {
     return
   }
 
-  const result = txStore.createFromSAP({
-    ...form.value,
-    salesOrder: form.value.salesOrder.trim(),
-    countryCode: form.value.countryCode?.trim() || 'ID',
-  })
+  const result = txStore.createFromSAP(
+    {
+      ...form.value,
+      salesOrder: form.value.salesOrder.trim(),
+      countryCode: form.value.countryCode?.trim() || 'ID',
+    },
+    auth.currentUser?.name
+  )
 
   if (!result) {
     toastError(toastMessages.submitFailed)
