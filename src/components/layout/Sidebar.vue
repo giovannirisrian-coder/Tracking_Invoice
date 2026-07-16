@@ -74,7 +74,7 @@ const menuItems = computed(() => {
     },
   ]
 
-  if (role === 'Admin') {
+  if (role === 'Super Admin') {
     items.push({
       path: '/users',
       label: 'User Management',

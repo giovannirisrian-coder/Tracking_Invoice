@@ -30,7 +30,7 @@ const routes = [
         path: 'users',
         name: 'UserManagement',
         component: () => import('../views/admin/UserManagement.vue'),
-        meta: { roles: ['Admin'] },
+        meta: { roles: ['Super Admin'] },
       },
       {
         path: 'create-new',

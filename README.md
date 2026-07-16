@@ -4,7 +4,7 @@ A high-fidelity, responsive frontend-only Vue.js mockup for a Financial Workflow
 
 ## Features
 
-- **6 Role-Based Interfaces**: Admin, MSCS, Sales, SSU, Tax, Banking
+- **6 Role-Based Interfaces**: Super Admin, MSCS, Sales, SSU, Tax, Banking
 - **Workflow Engine**: Status-driven transitions with domestic/export branching, parallel approvals, and rejection loops
 - **29 Transaction Fields**: SAP data, MSCS file uploads, SSU I inputs, Tax, and Banking fields
 - **Search & Filter**: On all table views

@@ -1,7 +1,7 @@
-export const ROLES = ['Admin', 'MSCS', 'Sales', 'SSU', 'Tax', 'Banking']
+﻿export const ROLES = ['Super Admin', 'MSCS', 'Sales', 'SSU', 'Tax', 'Banking']
 
 const DEFAULT_ROUTE_BY_ROLE = {
-  Admin: 'UserManagement',
+  'Super Admin': 'UserManagement',
   MSCS: 'MyRequest',
   Sales: 'MyApproval',
   SSU: 'MyApproval',

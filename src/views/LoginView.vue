@@ -128,8 +128,8 @@
               :class="{ active: selectedRole === role }"
               @click="selectRole(role)"
             >
-              <span class="role-icon" :class="`role-icon--${role.toLowerCase()}`">
-                <svg v-if="role === 'Admin'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <span class="role-icon" :class="`role-icon--${role.toLowerCase().replace(/\s+/g, '-')}`">
+                <svg v-if="role === 'Super Admin'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
                 </svg>
                 <svg v-else-if="role === 'MSCS'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -184,7 +184,7 @@ const roles = ROLES
 const currentYear = new Date().getFullYear()
 
 const roleDescriptions = {
-  Admin: 'System administration',
+  'Super Admin': 'System administration',
   MSCS: 'Request & submission',
   Sales: 'Export approvals',
   SSU: 'Document verification',
@@ -583,14 +583,14 @@ function handleLogin() {
   color: white;
 }
 
-.role-icon--admin { color: #7c3aed; }
+.role-icon--super-admin { color: #7c3aed; }
 .role-icon--mscs { color: #0891b2; }
 .role-icon--sales { color: #059669; }
 .role-icon--ssu { color: #d97706; }
 .role-icon--tax { color: #dc2626; }
 .role-icon--banking { color: #2563eb; }
 
-.role-card.active .role-icon--admin,
+.role-card.active .role-icon--super-admin,
 .role-card.active .role-icon--mscs,
 .role-card.active .role-icon--sales,
 .role-card.active .role-icon--ssu,

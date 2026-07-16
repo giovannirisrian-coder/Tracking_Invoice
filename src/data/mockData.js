@@ -51,7 +51,7 @@ export function createTransaction(overrides = {}) {
 }
 
 export const mockUsers = [
-  { id: '1', name: 'Ahmad Wijaya', email: 'ahmad.wijaya@company.com', role: 'Admin', status: 'Active' },
+  { id: '1', name: 'Ahmad Wijaya', email: 'ahmad.wijaya@company.com', role: 'Super Admin', status: 'Active' },
   { id: '2', name: 'Siti Rahayu', email: 'siti.rahayu@company.com', role: 'MSCS', status: 'Active' },
   { id: '3', name: 'Budi Santoso', email: 'budi.santoso@company.com', role: 'Sales', status: 'Active' },
   { id: '4', name: 'Dewi Lestari', email: 'dewi.lestari@company.com', role: 'SSU', status: 'Active' },
@@ -62,7 +62,7 @@ export const mockUsers = [
   { id: '9', name: 'Rina Melati', email: 'rina.melati@company.com', role: 'SSU', status: 'Inactive' },
   { id: '10', name: 'Joko Nugroho', email: 'joko.nugroho@company.com', role: 'Tax', status: 'Inactive' },
   { id: '11', name: 'Kartika Sari', email: 'kartika.sari@company.com', role: 'Banking', status: 'Inactive' },
-  { id: '12', name: 'Bambang Hartono', email: 'bambang.hartono@company.com', role: 'Admin', status: 'Inactive' },
+  { id: '12', name: 'Bambang Hartono', email: 'bambang.hartono@company.com', role: 'Super Admin', status: 'Inactive' },
   { id: '13', name: 'Maya Anggraini', email: 'maya.anggraini@company.com', role: 'MSCS', status: 'Inactive' },
   { id: '14', name: 'Agus Setiawan', email: 'agus.setiawan@company.com', role: 'Sales', status: 'Inactive' },
 ]
