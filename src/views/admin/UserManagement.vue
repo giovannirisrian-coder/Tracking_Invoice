@@ -75,6 +75,8 @@
             <th>Department</th>
             <th>Employee ID</th>
             <th>Status</th>
+            <th>Active At</th>
+            <th>Inactive At</th>
             <th>View Dashboard</th>
             <th>Export Dashboard</th>
             <th>Last Login</th>
@@ -84,7 +86,7 @@
         </thead>
         <tbody>
           <tr v-if="filteredUsers.length === 0">
-            <td colspan="11" class="empty-row">No users found</td>
+            <td colspan="13" class="empty-row">No users found</td>
           </tr>
           <tr v-for="user in paginatedUsers" :key="user.id">
             <td>{{ user.name }}</td>
@@ -97,6 +99,8 @@
                 {{ user.status }}
               </span>
             </td>
+            <td class="datetime-cell">{{ formatDateTime(user.activeAt) }}</td>
+            <td class="datetime-cell">{{ formatDateTime(user.inactiveAt) }}</td>
             <td>
               <span class="flag-badge" :class="user.viewDashboard !== false ? 'yes' : 'no'">
                 {{ user.viewDashboard !== false ? 'Yes' : 'No' }}
@@ -349,6 +353,8 @@ const exportHeaders = [
   },
   { key: 'employeeId', label: 'Employee ID' },
   { key: 'status', label: 'Status' },
+  { key: 'activeAt', label: 'Active At', value: (u) => formatDateTime(u.activeAt) },
+  { key: 'inactiveAt', label: 'Inactive At', value: (u) => formatDateTime(u.inactiveAt) },
   {
     key: 'viewDashboard',
     label: 'View Dashboard',

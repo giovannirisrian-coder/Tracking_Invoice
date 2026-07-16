@@ -14,6 +14,17 @@ export const useUsersStore = defineStore('users', () => {
     return users.value.find((u) => u.email === email)
   }
 
+  function applyStatusTimestamps(user, status, now = new Date().toISOString()) {
+    if (status === USER_STATUS.ACTIVE) {
+      user.activeAt = now
+      user.inactiveAt = null
+    } else if (status === USER_STATUS.INACTIVE) {
+      user.inactiveAt = now
+      user.activeAt = null
+    }
+    return user
+  }
+
   function createUser(userData) {
     const now = new Date().toISOString()
     const viewDashboard = userData.viewDashboard !== false
@@ -29,6 +40,8 @@ export const useUsersStore = defineStore('users', () => {
       lastLogin: null,
       createdAt: now,
       status: USER_STATUS.ACTIVE,
+      activeAt: now,
+      inactiveAt: null,
     }
     users.value.push(user)
     return user
@@ -37,12 +50,16 @@ export const useUsersStore = defineStore('users', () => {
   function updateUser(id, userData) {
     const idx = users.value.findIndex((u) => u.id === id)
     if (idx === -1) return null
-    const next = { ...users.value[idx], ...userData }
+    const previous = users.value[idx]
+    const next = { ...previous, ...userData }
     if (next.role === 'Super Admin') {
       next.department = ''
     }
     if (next.viewDashboard === false) {
       next.exportDashboard = false
+    }
+    if (userData.status !== undefined && userData.status !== previous.status) {
+      applyStatusTimestamps(next, userData.status)
     }
     users.value[idx] = next
     return users.value[idx]

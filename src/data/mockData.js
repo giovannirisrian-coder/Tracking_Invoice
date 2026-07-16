@@ -63,6 +63,8 @@ export const mockUsers = [
     lastLogin: '2025-07-15T09:32:00',
     createdAt: '2024-11-01T08:00:00',
     status: 'Active',
+    activeAt: '2024-11-01T08:00:00',
+    inactiveAt: null,
   },
   {
     id: '2',
@@ -76,6 +78,8 @@ export const mockUsers = [
     lastLogin: '2025-07-15T08:15:00',
     createdAt: '2024-12-05T10:30:00',
     status: 'Active',
+    activeAt: '2024-12-05T10:30:00',
+    inactiveAt: null,
   },
   {
     id: '3',
@@ -89,6 +93,8 @@ export const mockUsers = [
     lastLogin: '2025-07-14T16:45:00',
     createdAt: '2024-12-10T09:00:00',
     status: 'Active',
+    activeAt: '2024-12-10T09:00:00',
+    inactiveAt: null,
   },
   {
     id: '4',
@@ -102,6 +108,8 @@ export const mockUsers = [
     lastLogin: '2025-07-15T07:50:00',
     createdAt: '2025-01-08T11:20:00',
     status: 'Active',
+    activeAt: '2025-01-08T11:20:00',
+    inactiveAt: null,
   },
   {
     id: '5',
@@ -115,6 +123,8 @@ export const mockUsers = [
     lastLogin: '2025-07-13T14:10:00',
     createdAt: '2025-01-15T13:00:00',
     status: 'Active',
+    activeAt: '2025-01-15T13:00:00',
+    inactiveAt: null,
   },
   {
     id: '6',
@@ -128,6 +138,8 @@ export const mockUsers = [
     lastLogin: '2025-07-15T10:05:00',
     createdAt: '2025-02-01T09:45:00',
     status: 'Active',
+    activeAt: '2025-02-01T09:45:00',
+    inactiveAt: null,
   },
   {
     id: '7',
@@ -141,6 +153,8 @@ export const mockUsers = [
     lastLogin: '2025-07-12T11:20:00',
     createdAt: '2025-02-12T08:15:00',
     status: 'Active',
+    activeAt: '2025-02-12T08:15:00',
+    inactiveAt: null,
   },
   {
     id: '8',
@@ -154,6 +168,8 @@ export const mockUsers = [
     lastLogin: '2025-07-11T15:30:00',
     createdAt: '2025-02-20T10:00:00',
     status: 'Active',
+    activeAt: '2025-02-20T10:00:00',
+    inactiveAt: null,
   },
   {
     id: '9',
@@ -167,6 +183,8 @@ export const mockUsers = [
     lastLogin: '2025-06-28T09:00:00',
     createdAt: '2025-03-01T14:00:00',
     status: 'Inactive',
+    activeAt: null,
+    inactiveAt: '2025-06-28T09:00:00',
   },
   {
     id: '10',
@@ -180,6 +198,8 @@ export const mockUsers = [
     lastLogin: '2025-06-15T13:40:00',
     createdAt: '2025-03-10T09:30:00',
     status: 'Inactive',
+    activeAt: null,
+    inactiveAt: '2025-06-15T13:40:00',
   },
   {
     id: '11',
@@ -193,6 +213,8 @@ export const mockUsers = [
     lastLogin: '2025-05-20T10:15:00',
     createdAt: '2025-03-18T11:00:00',
     status: 'Inactive',
+    activeAt: null,
+    inactiveAt: '2025-05-20T10:15:00',
   },
   {
     id: '12',
@@ -206,6 +228,8 @@ export const mockUsers = [
     lastLogin: '2025-04-02T08:00:00',
     createdAt: '2024-11-01T08:00:00',
     status: 'Inactive',
+    activeAt: null,
+    inactiveAt: '2025-04-02T08:00:00',
   },
   {
     id: '13',
@@ -219,6 +243,8 @@ export const mockUsers = [
     lastLogin: '2025-05-01T09:00:00',
     createdAt: '2025-04-01T10:00:00',
     status: 'Inactive',
+    activeAt: null,
+    inactiveAt: '2025-05-01T09:00:00',
   },
   {
     id: '14',
@@ -232,6 +258,8 @@ export const mockUsers = [
     lastLogin: '2025-04-18T14:25:00',
     createdAt: '2025-04-05T08:30:00',
     status: 'Inactive',
+    activeAt: null,
+    inactiveAt: '2025-04-18T14:25:00',
   },
   {
     id: '15',
@@ -245,6 +273,8 @@ export const mockUsers = [
     lastLogin: '2025-07-14T11:00:00',
     createdAt: '2025-05-12T09:00:00',
     status: 'Active',
+    activeAt: '2025-05-12T09:00:00',
+    inactiveAt: null,
   },
   {
     id: '16',
@@ -258,6 +288,8 @@ export const mockUsers = [
     lastLogin: '2025-07-10T09:45:00',
     createdAt: '2025-05-20T10:00:00',
     status: 'Active',
+    activeAt: '2025-05-20T10:00:00',
+    inactiveAt: null,
   },
   {
     id: '17',
@@ -271,6 +303,8 @@ export const mockUsers = [
     lastLogin: '2025-07-08T16:20:00',
     createdAt: '2025-06-01T08:00:00',
     status: 'Active',
+    activeAt: '2025-06-01T08:00:00',
+    inactiveAt: null,
   },
 ]
 
