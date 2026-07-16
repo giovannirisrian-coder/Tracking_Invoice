@@ -108,6 +108,12 @@
             </div>
           </div>
 
+          <div class="forgot-password-row">
+            <button type="button" class="forgot-password-link" @click="openForgotPassword">
+              Forgot password?
+            </button>
+          </div>
+
           <button type="submit" class="btn btn-primary sign-in-btn" :disabled="!canSubmit">
             Sign In
           </button>
@@ -157,6 +163,65 @@
         <p v-if="loginError" class="login-error" role="alert">{{ loginError }}</p>
       </div>
     </main>
+
+    <Teleport to="body">
+      <div
+        v-if="showForgotPassword"
+        class="modal-overlay"
+        role="presentation"
+        @click.self="closeForgotPassword"
+      >
+        <section
+          class="forgot-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="forgot-password-title"
+          @keydown.esc="closeForgotPassword"
+        >
+          <button
+            type="button"
+            class="modal-close"
+            aria-label="Close forgot password dialog"
+            @click="closeForgotPassword"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 6L6 18M6 6l12 12"/>
+            </svg>
+          </button>
+          <div class="modal-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              <path d="M9.5 9a2.5 2.5 0 115 0c0 1.7-2.5 2-2.5 3.5M12 17h.01"/>
+            </svg>
+          </div>
+          <h2 id="forgot-password-title">Forgot your password?</h2>
+          <p>Enter your registered email address to receive a simulated password reset notification.</p>
+          <form @submit.prevent="handleForgotPassword">
+            <div class="modal-form-group">
+              <label for="reset-email">Email Address</label>
+              <div class="modal-input">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+                  <path d="M22 6l-10 7L2 6"/>
+                </svg>
+                <input
+                  id="reset-email"
+                  v-model="resetEmail"
+                  type="email"
+                  autocomplete="email"
+                  placeholder="name@company.com"
+                  required
+                />
+              </div>
+            </div>
+            <div class="modal-actions">
+              <button type="button" class="btn btn-secondary" @click="closeForgotPassword">Cancel</button>
+              <button type="submit" class="btn btn-primary" :disabled="!resetEmail.trim()">Submit</button>
+            </div>
+          </form>
+        </section>
+      </div>
+    </Teleport>
   </div>
 </template>
 
@@ -165,7 +230,7 @@ import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import { useUsersStore } from '../stores/users'
-import { getDefaultRouteForUser } from '../utils/workflow'
+import { getDefaultRouteForUser, USER_STATUS } from '../utils/workflow'
 import { toastSuccess, toastError, toastMessages } from '../utils/toast'
 
 const auth = useAuthStore()
@@ -179,6 +244,8 @@ const emailFocused = ref(false)
 const passwordFocused = ref(false)
 const selectedPersona = ref('')
 const loginError = ref('')
+const showForgotPassword = ref(false)
+const resetEmail = ref('')
 
 const currentYear = new Date().getFullYear()
 
@@ -218,6 +285,35 @@ function handleLogin() {
   }
   loginError.value = toastMessages.loginInvalid
   toastError(toastMessages.loginInvalid)
+}
+
+function openForgotPassword() {
+  resetEmail.value = email.value.trim()
+  showForgotPassword.value = true
+}
+
+function closeForgotPassword() {
+  showForgotPassword.value = false
+}
+
+function handleForgotPassword() {
+  const user = usersStore.getUserByEmail(resetEmail.value)
+  if (!user) {
+    toastError(toastMessages.resetEmailUnknown)
+    return
+  }
+  if (user.status === USER_STATUS.INACTIVE) {
+    toastError(toastMessages.resetEmailInactive)
+    return
+  }
+
+  const emailPreviewUrl = router.resolve({
+    name: 'MockEmail',
+    query: { account: user.id },
+  }).href
+  window.open(emailPreviewUrl, '_blank', 'noopener,noreferrer')
+  closeForgotPassword()
+  toastSuccess(toastMessages.resetEmailSent)
 }
 </script>
 
@@ -487,6 +583,147 @@ function handleLogin() {
   font-size: 0.9375rem;
   border-radius: 0.625rem;
   margin-top: 0.25rem;
+}
+
+.forgot-password-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: -0.625rem;
+  margin-bottom: 1rem;
+}
+
+.forgot-password-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #2563eb;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.forgot-password-link:hover {
+  color: #1d4ed8;
+  text-decoration: underline;
+}
+
+/* ── Forgot Password Modal ── */
+.modal-overlay {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: grid;
+  padding: 1rem;
+  place-items: center;
+  background: rgba(15, 23, 42, 0.58);
+  backdrop-filter: blur(3px);
+}
+
+.forgot-modal {
+  position: relative;
+  width: min(440px, 100%);
+  padding: 2rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 1rem;
+  background: white;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.24);
+}
+
+.modal-close {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  display: flex;
+  padding: 0.375rem;
+  border: 0;
+  border-radius: 0.375rem;
+  background: transparent;
+  color: #94a3b8;
+  cursor: pointer;
+}
+
+.modal-close:hover {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.modal-close svg {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.modal-icon {
+  display: grid;
+  width: 3rem;
+  height: 3rem;
+  margin-bottom: 1.25rem;
+  place-items: center;
+  border-radius: 0.75rem;
+  background: #eff6ff;
+  color: #2563eb;
+}
+
+.modal-icon svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.forgot-modal h2 {
+  margin-bottom: 0.5rem;
+  color: #111827;
+  font-size: 1.375rem;
+  letter-spacing: -0.02em;
+}
+
+.forgot-modal > p {
+  margin-bottom: 1.5rem;
+  color: #64748b;
+  font-size: 0.875rem;
+}
+
+.modal-form-group label {
+  display: block;
+  margin-bottom: 0.5rem;
+  color: #374151;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.modal-input {
+  display: flex;
+  align-items: center;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 0.625rem;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.modal-input:focus-within {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.modal-input svg {
+  width: 1.125rem;
+  height: 1.125rem;
+  margin-left: 0.875rem;
+  color: #94a3b8;
+}
+
+.modal-input input {
+  min-width: 0;
+  flex: 1;
+  padding: 0.75rem;
+  border: 0;
+  outline: 0;
+  color: #111827;
+  font-size: 0.9375rem;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
 }
 
 /* ── Divider ── */

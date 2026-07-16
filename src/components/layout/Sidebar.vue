@@ -132,6 +132,12 @@ const menuItems = computed(() => {
     }
   }
 
+  items.push({
+    path: '/change-password',
+    label: 'Change Password',
+    icon: '<svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5 8V6a5 5 0 0110 0v2a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2zm2-2a3 3 0 116 0v2H7V6zm3 5a1 1 0 00-1 1v2a1 1 0 102 0v-2a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>',
+  })
+
   return items
 })
 

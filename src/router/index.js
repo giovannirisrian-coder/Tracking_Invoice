@@ -10,6 +10,16 @@ const routes = [
     meta: { guest: true },
   },
   {
+    path: '/mock-email',
+    name: 'MockEmail',
+    component: () => import('../views/MockEmailView.vue'),
+  },
+  {
+    path: '/reset-password',
+    name: 'ResetPassword',
+    component: () => import('../views/ResetPasswordView.vue'),
+  },
+  {
     path: '/',
     component: () => import('../components/layout/AppLayout.vue'),
     meta: { requiresAuth: true },
@@ -31,6 +41,11 @@ const routes = [
         name: 'UserManagement',
         component: () => import('../views/admin/UserManagement.vue'),
         meta: { roles: ['Super Admin'] },
+      },
+      {
+        path: 'change-password',
+        name: 'ChangePassword',
+        component: () => import('../views/shared/ChangePassword.vue'),
       },
       {
         path: 'create-new',

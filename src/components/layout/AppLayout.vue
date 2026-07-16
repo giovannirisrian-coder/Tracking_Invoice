@@ -29,6 +29,7 @@ const pageTitle = computed(() => {
     CreateNew: 'Create New',
     MyRequest: 'My Request',
     MyApproval: 'My Approval',
+    ChangePassword: 'Account Security',
     TransactionDetail: 'Transaction Detail',
     TransactionEdit: 'Transaction Form',
   }
