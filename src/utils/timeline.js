@@ -17,7 +17,7 @@ export const STEP_STATUS = {
 }
 
 const ROLE_DISPLAY = {
-  MSAS: 'MSAS Team',
+  MSCS: 'MSCS Team',
   Sales: 'Sales Division',
   SSU: 'SSU Team',
   Tax: 'Tax Team',
@@ -148,12 +148,12 @@ export function buildApprovalTimeline(transaction) {
   }
 
   if (transaction.status === STATUSES.NEED_REVIEW) {
-    if (transaction.workflowStage === WORKFLOW_STAGES.MSAS) {
+    if (transaction.workflowStage === WORKFLOW_STAGES.MSCS) {
       steps.push({
         status: STEP_STATUS.PENDING,
-        role: 'MSAS',
-        roleLabel: formatRoleDisplay('MSAS'),
-        userName: getUserForRole('MSAS'),
+        role: 'MSCS',
+        roleLabel: formatRoleDisplay('MSCS'),
+        userName: getUserForRole('MSCS'),
         timestamp: null,
         comment: 'Awaiting correction and resubmission',
         state: 'current',
@@ -186,7 +186,7 @@ export const STEPPER_NODE_STATE = {
 }
 
 const STEPPER_NODE_DEFS = {
-  msas: { label: 'MSAS Submission', icon: 'document' },
+  mscs: { label: 'MSCS Submission', icon: 'document' },
   ssu0: { label: 'SSU 0', icon: 'shield' },
   parallel: { label: 'Sales & SSU 0', icon: 'users' },
   ssu1: { label: 'SSU I', icon: 'cog' },
@@ -198,7 +198,7 @@ const STEPPER_NODE_DEFS = {
 
 function buildStepperNodeSequence(transaction) {
   const domestic = isDomestic(transaction.countryCode)
-  const ids = ['msas', domestic ? 'ssu0' : 'parallel', 'ssu1']
+  const ids = ['mscs', domestic ? 'ssu0' : 'parallel', 'ssu1']
   if (domestic) {
     ids.push('tax', 'ssu2')
   }
@@ -207,22 +207,22 @@ function buildStepperNodeSequence(transaction) {
 }
 
 export function getActiveStepperNodeId(transaction) {
-  if (!transaction) return 'msas'
+  if (!transaction) return 'mscs'
 
   const domestic = isDomestic(transaction.countryCode)
   const { status, workflowStage } = transaction
 
-  if (status === STATUSES.NEW || status === STATUSES.DRAFT) return 'msas'
+  if (status === STATUSES.NEW || status === STATUSES.DRAFT) return 'mscs'
 
   if (status === STATUSES.NEED_REVIEW) {
     if (workflowStage === WORKFLOW_STAGES.SSU1) return 'ssu1'
-    return 'msas'
+    return 'mscs'
   }
 
   if (status === STATUSES.COMPLETED) return 'archive'
 
   const stageToNode = {
-    [WORKFLOW_STAGES.MSAS]: 'msas',
+    [WORKFLOW_STAGES.MSCS]: 'mscs',
     [WORKFLOW_STAGES.SSU0]: 'ssu0',
     [WORKFLOW_STAGES.SALES]: domestic ? 'ssu0' : 'parallel',
     [WORKFLOW_STAGES.PARALLEL]: domestic ? 'ssu0' : 'parallel',
@@ -233,7 +233,7 @@ export function getActiveStepperNodeId(transaction) {
     [WORKFLOW_STAGES.COMPLETED]: 'archive',
   }
 
-  return stageToNode[workflowStage] || 'msas'
+  return stageToNode[workflowStage] || 'mscs'
 }
 
 export function buildWorkflowStepper(transaction) {

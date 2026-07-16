@@ -1,8 +1,8 @@
-export const ROLES = ['Admin', 'MSAS', 'Sales', 'SSU', 'Tax', 'Banking']
+export const ROLES = ['Admin', 'MSCS', 'Sales', 'SSU', 'Tax', 'Banking']
 
 const DEFAULT_ROUTE_BY_ROLE = {
   Admin: 'UserManagement',
-  MSAS: 'MyRequest',
+  MSCS: 'MyRequest',
   Sales: 'MyApproval',
   SSU: 'MyApproval',
   Tax: 'MyApproval',
@@ -28,7 +28,7 @@ export const STATUSES = {
 }
 
 export const WORKFLOW_STAGES = {
-  MSAS: 'msas',
+  MSCS: 'mscs',
   SALES: 'sales',
   SSU0: 'ssu0',
   PARALLEL: 'parallel',
@@ -114,7 +114,7 @@ export function getNextStageAfterApproval(transaction, approverRole) {
 export function handleNeedReview(transaction, approverRole, correction = null) {
   const result = {
     status: STATUSES.NEED_REVIEW,
-    workflowStage: WORKFLOW_STAGES.MSAS,
+    workflowStage: WORKFLOW_STAGES.MSCS,
     pendingApprovals: [],
     returnPath: RETURN_PATHS.INITIAL,
     correction: null,
@@ -138,7 +138,7 @@ export function handleNeedReview(transaction, approverRole, correction = null) {
 
 export function getStageLabel(stage, pendingApprovals = []) {
   const labels = {
-    [WORKFLOW_STAGES.MSAS]: 'MSAS',
+    [WORKFLOW_STAGES.MSCS]: 'MSCS',
     [WORKFLOW_STAGES.SALES]: 'Sales',
     [WORKFLOW_STAGES.SSU0]: 'SSU 0',
     [WORKFLOW_STAGES.PARALLEL]: pendingApprovals.length
@@ -195,11 +195,11 @@ export function getSSUSubStage(transaction) {
 
 export function canMSEdit(transaction) {
   return [STATUSES.NEW, STATUSES.DRAFT, STATUSES.NEED_REVIEW].includes(transaction.status) &&
-    (transaction.status !== STATUSES.NEED_REVIEW || transaction.workflowStage === WORKFLOW_STAGES.MSAS)
+    (transaction.status !== STATUSES.NEED_REVIEW || transaction.workflowStage === WORKFLOW_STAGES.MSCS)
 }
 
 export function canRoleEdit(role, transaction) {
-  if (role === 'MSAS') return canMSEdit(transaction)
+  if (role === 'MSCS') return canMSEdit(transaction)
   if (role === 'Sales') return false
   if (role === 'Tax') return canRoleActOnTransaction('Tax', transaction)
   if (role === 'Banking') return canRoleActOnTransaction('Banking', transaction)

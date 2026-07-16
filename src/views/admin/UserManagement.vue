@@ -114,7 +114,7 @@ const search = ref('')
 const roleFilter = ref('')
 const showModal = ref(false)
 const editingUser = ref(null)
-const form = ref({ name: '', email: '', role: 'MSAS', status: USER_STATUS.ACTIVE })
+const form = ref({ name: '', email: '', role: 'MSCS', status: USER_STATUS.ACTIVE })
 
 const filteredUsers = computed(() => {
   let result = usersStore.users
@@ -148,7 +148,7 @@ const {
 
 function openCreate() {
   editingUser.value = null
-  form.value = { name: '', email: '', role: 'MSAS', status: USER_STATUS.ACTIVE }
+  form.value = { name: '', email: '', role: 'MSCS', status: USER_STATUS.ACTIVE }
   showModal.value = true
 }
 

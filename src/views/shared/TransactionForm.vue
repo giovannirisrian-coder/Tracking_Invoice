@@ -12,7 +12,7 @@
       <WorkflowStepper :transaction="transaction" />
 
       <div v-if="hasFormActions" class="form-actions">
-        <template v-if="isMSAS">
+        <template v-if="isMSCS">
           <button
             v-if="showSaveAsDraft"
             type="button"
@@ -21,7 +21,7 @@
           >
             Save as Draft
           </button>
-          <button type="button" class="btn btn-primary" @click="submitMSAS">
+          <button type="button" class="btn btn-primary" @click="submitMSCS">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
             Submit
           </button>
@@ -78,16 +78,16 @@
         </div>
       </section>
 
-      <!-- MSAS File Uploads -->
-      <section v-if="showMSASSection" class="form-section">
-        <h3>MSAS Inputs</h3>
+      <!-- MSCS File Uploads -->
+      <section v-if="showMSCSSection" class="form-section">
+        <h3>MSCS Inputs</h3>
         <div class="form-grid cols-2">
           <FileUpload
             v-for="file in fileFields"
             :key="file.key"
             v-model="form.files[file.key]"
             :label="file.label"
-            :disabled="!canEditMSAS"
+            :disabled="!canEditMSCS"
           />
         </div>
       </section>
@@ -221,10 +221,10 @@ watch(transaction, (tx) => {
 }, { immediate: true })
 
 const role = computed(() => auth.userRole)
-const isMSAS = computed(() => role.value === 'MSAS')
+const isMSCS = computed(() => role.value === 'MSCS')
 
 const formTitle = computed(() => {
-  if (!isMSAS.value) return 'Approval Form'
+  if (!isMSCS.value) return 'Approval Form'
   const status = transaction.value?.status
   if (status === STATUSES.NEW) return 'Submission'
   if (status === STATUSES.DRAFT || status === STATUSES.NEED_REVIEW) return 'Edit'
@@ -236,7 +236,7 @@ const showSaveAsDraft = computed(() => {
   return status === STATUSES.NEW || status === STATUSES.DRAFT
 })
 
-const canEditMSAS = computed(() => isMSAS.value)
+const canEditMSCS = computed(() => isMSCS.value)
 const canEditSSU1 = computed(() => {
   if (role.value !== 'SSU') return false
   if (transaction.value?.status === STATUSES.NEED_REVIEW &&
@@ -249,7 +249,7 @@ const canEditBanking = computed(() => role.value === 'Banking' && transaction.va
 const isSSUReadOnly = computed(() => role.value === 'SSU' && isSSUReadOnlyStage(transaction.value))
 const ssuSubStage = computed(() => getSSUSubStage(transaction.value))
 
-const showMSASSection = computed(() => isMSAS.value || true)
+const showMSCSSection = computed(() => isMSCS.value || true)
 const showSSU1Section = computed(() =>
   canEditSSU1.value || isSSUReadOnly.value || role.value === 'SSU' ||
   [WORKFLOW_STAGES.SSU1, WORKFLOW_STAGES.TAX, WORKFLOW_STAGES.SSU2, WORKFLOW_STAGES.BANKING, WORKFLOW_STAGES.COMPLETED].includes(transaction.value?.workflowStage)
@@ -298,7 +298,7 @@ const showFormSubmit = computed(() =>
 )
 
 const hasFormActions = computed(() =>
-  isMSAS.value ||
+  isMSCS.value ||
   showApprovalActions.value ||
   showBankingApprovalOnly.value ||
   showSubmitOnly.value ||
@@ -366,12 +366,12 @@ function saveDraft() {
   router.push('/my-request')
 }
 
-function submitMSAS() {
+function submitMSCS() {
   if (!transaction.value) {
     toastError(toastMessages.submitFailed)
     return
   }
-  const result = txStore.submitFromMSAS(
+  const result = txStore.submitFromMSCS(
     transaction.value.id,
     getFormData(),
     auth.currentUser?.name

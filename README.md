@@ -4,22 +4,22 @@ A high-fidelity, responsive frontend-only Vue.js mockup for a Financial Workflow
 
 ## Features
 
-- **6 Role-Based Interfaces**: Admin, MSAS, Sales, SSU, Tax, Banking
+- **6 Role-Based Interfaces**: Admin, MSCS, Sales, SSU, Tax, Banking
 - **Workflow Engine**: Status-driven transitions with domestic/export branching, parallel approvals, and rejection loops
-- **29 Transaction Fields**: SAP data, MSAS file uploads, SSU I inputs, Tax, and Banking fields
+- **29 Transaction Fields**: SAP data, MSCS file uploads, SSU I inputs, Tax, and Banking fields
 - **Search & Filter**: On all table views
 - **Approval Modal**: Approve/Need Review with optional comments and Banking correction options
 
 ## Workflow Overview
 
 ```
-MSAS (New/Draft) → Submit
+MSCS (New/Draft) → Submit
   ├─ Domestic (ID): SSU 0 → SSU I → Tax → SSU II → Banking → Completed
   └─ Export: Sales + SSU 0 (parallel) → SSU I → Banking → Completed
 
 Rejection loops:
-  - Sales/SSU 0/SSU II → MSAS (resubmit via standard flow)
-  - Banking + Shipping Doc → MSAS (resubmit straight to Banking)
+  - Sales/SSU 0/SSU II → MSCS (resubmit via standard flow)
+  - Banking + Shipping Doc → MSCS (resubmit straight to Banking)
   - Banking + Commercial Invoice → SSU I (resubmit via standard SSU I branching)
 ```
 

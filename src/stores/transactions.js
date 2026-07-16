@@ -48,7 +48,7 @@ export const useTransactionsStore = defineStore('transactions', () => {
     const transaction = createTransaction({
       ...sapData,
       status: STATUSES.NEW,
-      workflowStage: WORKFLOW_STAGES.MSAS,
+      workflowStage: WORKFLOW_STAGES.MSCS,
     })
     transactions.value.unshift(transaction)
     return transaction
@@ -58,18 +58,18 @@ export const useTransactionsStore = defineStore('transactions', () => {
     return updateTransaction(id, {
       ...data,
       status: STATUSES.DRAFT,
-      workflowStage: WORKFLOW_STAGES.MSAS,
+      workflowStage: WORKFLOW_STAGES.MSCS,
     })
   }
 
-  function submitFromMSAS(id, data, userName = null) {
+  function submitFromMSCS(id, data, userName = null) {
     const current = getById(id)
     if (!current) return null
     const merged = { ...current, ...data }
     const { stage, pendingApprovals } = getInitialStageOnSubmit(merged)
     const isResubmit = current.status === STATUSES.NEED_REVIEW
     const historyEntry = {
-      role: 'MSAS',
+      role: 'MSCS',
       action: isResubmit ? 'Resubmitted' : 'Submitted',
       comment: isResubmit ? 'Corrected and resubmitted for approval' : '',
       date: new Date().toISOString().split('T')[0],
@@ -143,7 +143,7 @@ export const useTransactionsStore = defineStore('transactions', () => {
     updateTransaction,
     createFromSAP,
     saveDraft,
-    submitFromMSAS,
+    submitFromMSCS,
     processApproval,
   }
 })

@@ -7,7 +7,7 @@ import {
 import { parseNumber } from './formatters'
 
 const PIPELINE_STAGES = [
-  { key: 'msas', label: 'MSAS', color: '#3b82f6' },
+  { key: 'mscs', label: 'MSCS', color: '#3b82f6' },
   { key: 'sales_ssu0', label: 'Sales/SSU 0', color: '#6366f1' },
   { key: 'ssu1', label: 'SSU I', color: '#8b5cf6' },
   { key: 'tax', label: 'Tax Team', color: '#a855f7' },
@@ -83,7 +83,7 @@ export function applyDashboardFilters(transactions, filters, today = new Date())
   })
 }
 
-const BOTTLENECK_ROLES = ['MSAS', 'Sales', 'SSU', 'Tax Team', 'Banking']
+const BOTTLENECK_ROLES = ['MSCS', 'Sales', 'SSU', 'Tax Team', 'Banking']
 
 function getTransactionAmount(tx) {
   const invoice = parseNumber(tx.invoiceValue)
@@ -124,7 +124,7 @@ export function getAgingBucket(tx, today = new Date()) {
 
 export function getCurrentPIC(tx) {
   const stage = tx.workflowStage
-  if (stage === WORKFLOW_STAGES.MSAS) return 'MSAS'
+  if (stage === WORKFLOW_STAGES.MSCS) return 'MSCS'
   if (stage === WORKFLOW_STAGES.SALES) return 'Sales'
   if (stage === WORKFLOW_STAGES.SSU0) return 'SSU 0'
   if (stage === WORKFLOW_STAGES.PARALLEL) {
@@ -144,7 +144,7 @@ export function getCurrentPIC(tx) {
 
 function normalizePipelineStage(tx) {
   const stage = tx.workflowStage
-  if (stage === WORKFLOW_STAGES.MSAS) return 'msas'
+  if (stage === WORKFLOW_STAGES.MSCS) return 'mscs'
   if ([WORKFLOW_STAGES.SALES, WORKFLOW_STAGES.SSU0, WORKFLOW_STAGES.PARALLEL].includes(stage)) {
     return 'sales_ssu0'
   }
@@ -153,7 +153,7 @@ function normalizePipelineStage(tx) {
   if (stage === WORKFLOW_STAGES.SSU2) return 'ssu2'
   if (stage === WORKFLOW_STAGES.BANKING) return 'banking'
   if (stage === WORKFLOW_STAGES.COMPLETED) return 'archive'
-  return 'msas'
+  return 'mscs'
 }
 
 function getBottleneckRole(tx) {
@@ -163,7 +163,7 @@ function getBottleneckRole(tx) {
   if (pic.startsWith('SSU') || pic.includes('SSU')) return 'SSU'
   if (pic === 'Sales' || pic.includes('Sales')) return 'Sales'
   if (pic === 'Banking') return 'Banking'
-  if (pic === 'MSAS') return 'MSAS'
+  if (pic === 'MSCS') return 'MSCS'
   return null
 }
 

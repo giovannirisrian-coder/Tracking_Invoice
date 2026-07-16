@@ -35,14 +35,14 @@ const routes = [
       {
         path: 'create-new',
         name: 'CreateNew',
-        component: () => import('../views/msas/CreateNew.vue'),
-        meta: { roles: ['MSAS'] },
+        component: () => import('../views/mscs/CreateNew.vue'),
+        meta: { roles: ['MSCS'] },
       },
       {
         path: 'my-request',
         name: 'MyRequest',
-        component: () => import('../views/msas/MyRequest.vue'),
-        meta: { roles: ['MSAS'] },
+        component: () => import('../views/mscs/MyRequest.vue'),
+        meta: { roles: ['MSCS'] },
       },
       {
         path: 'my-approval',

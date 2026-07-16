@@ -47,7 +47,7 @@
       </section>
 
       <section class="detail-section">
-        <h3>MSAS Files</h3>
+        <h3>MSCS Files</h3>
         <div class="field-grid">
           <div v-for="file in fileFields" :key="file.key" class="field-item">
             <label>{{ file.label }}</label>
