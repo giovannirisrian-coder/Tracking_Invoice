@@ -114,18 +114,22 @@ const menuItems = computed(() => {
       icon: myApprovalIcon,
     })
   }
-  // Viewer: browse menus only (no Create New); approval/edit actions stay hidden in views
+  // Viewer: one worklist menu by department (MSCS → My Request; others → My Approval)
   if (role === 'Viewer') {
-    items.push({
-      path: '/my-request',
-      label: 'My Request',
-      icon: myRequestIcon,
-    })
-    items.push({
-      path: '/my-approval',
-      label: 'My Approval',
-      icon: myApprovalIcon,
-    })
+    const department = auth.currentUser?.department
+    if (department === 'MSCS') {
+      items.push({
+        path: '/my-request',
+        label: 'My Request',
+        icon: myRequestIcon,
+      })
+    } else {
+      items.push({
+        path: '/my-approval',
+        label: 'My Approval',
+        icon: myApprovalIcon,
+      })
+    }
   }
 
   return items

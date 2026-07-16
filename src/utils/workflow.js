@@ -23,6 +23,18 @@ export function isReadOnlyUser(user) {
   return user?.role === 'Viewer'
 }
 
+/** Primary worklist route for Viewer users based on assigned department */
+export function getViewerWorklistRoute(user) {
+  if (!user || user.role !== 'Viewer') return null
+  return user.department === 'MSCS' ? 'MyRequest' : 'MyApproval'
+}
+
+export function canViewerAccessRoute(user, routeName) {
+  const worklistRoute = getViewerWorklistRoute(user)
+  if (!worklistRoute) return false
+  return routeName === worklistRoute
+}
+
 export function getDefaultRouteForUser(user) {
   if (!user) return 'Login'
   if (user.role === 'Super Admin') return 'UserManagement'

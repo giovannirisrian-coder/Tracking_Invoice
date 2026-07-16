@@ -1,6 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
-import { getDefaultRouteForUser } from '../utils/workflow'
+import { canViewerAccessRoute, getDefaultRouteForUser } from '../utils/workflow'
 
 const routes = [
   {
@@ -82,7 +82,8 @@ router.beforeEach((to) => {
   }
   if (to.meta.actorRoles) {
     const allowedByActor = to.meta.actorRoles.includes(auth.actorRole)
-    const allowedAsViewer = to.meta.allowViewer && auth.isViewer
+    const allowedAsViewer =
+      to.meta.allowViewer && auth.isViewer && canViewerAccessRoute(auth.currentUser, to.name)
     if (!allowedByActor && !allowedAsViewer) {
       return { name: getDefaultRouteForUser(auth.currentUser) }
     }
