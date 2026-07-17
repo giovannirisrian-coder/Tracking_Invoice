@@ -16,16 +16,41 @@ const PIPELINE_STAGES = [
   { key: 'archive', label: 'Archive', color: '#14b8a6' },
 ]
 
+/** A/R aging buckets (days past due). */
 const AGING_BUCKETS = [
-  { key: 'notDue', label: 'Not Due' },
-  { key: '1-7', label: '1-7 Days' },
-  { key: '8-14', label: '8-14 Days' },
-  { key: '15-30', label: '15-30 Days' },
-  { key: '30+', label: '>30 Days' },
+  { key: '0-30', label: '0–30 Days', color: '#3b82f6' },
+  { key: '30-60', label: '30–60 Days', color: '#f59e0b' },
+  { key: '60+', label: '> 60 Days', color: '#ef4444' },
+]
+
+export const PRIMARY_STATUSES = [
+  STATUSES.NEW,
+  STATUSES.DRAFT,
+  STATUSES.ON_APPROVAL,
+  STATUSES.COMPLETED,
+  STATUSES.NEED_REVIEW,
+]
+
+const STATUS_CHART_COLORS = {
+  [STATUSES.NEW]: '#3b82f6',
+  [STATUSES.DRAFT]: '#94a3b8',
+  [STATUSES.ON_APPROVAL]: '#f59e0b',
+  [STATUSES.COMPLETED]: '#10b981',
+  [STATUSES.NEED_REVIEW]: '#ef4444',
+}
+
+const HANDOFF_DEFS = [
+  { key: 'mscs_to_sales_ssu0', label: 'MSCS → Sales/SSU 0', from: 'mscs', to: 'sales_ssu0' },
+  { key: 'sales_ssu0_to_ssu1', label: 'Sales/SSU 0 → SSU I', from: 'sales_ssu0', to: 'ssu1' },
+  { key: 'ssu1_to_tax', label: 'SSU I → Tax Team', from: 'ssu1', to: 'tax' },
+  { key: 'tax_to_ssu2', label: 'Tax Team → SSU II', from: 'tax', to: 'ssu2' },
+  { key: 'ssu2_to_banking', label: 'SSU II → Banking', from: 'ssu2', to: 'banking' },
+  { key: 'banking_to_archive', label: 'Banking → Archive', from: 'banking', to: 'archive' },
 ]
 
 export const DEFAULT_DASHBOARD_FILTERS = {
-  period: '',
+  dateFrom: '',
+  dateTo: '',
   transactionType: '',
   customer: '',
   status: '',
@@ -33,8 +58,13 @@ export const DEFAULT_DASHBOARD_FILTERS = {
   pic: '',
 }
 
+export function getTransactionDate(tx) {
+  return tx.invoiceDate || tx.orderDate || tx.createdAt?.split('T')[0] || null
+}
+
+/** @deprecated Prefer date-range filters; kept for any callers still using period keys */
 export function getTransactionPeriod(tx) {
-  const dateStr = tx.invoiceDate || tx.orderDate || tx.createdAt?.split('T')[0]
+  const dateStr = getTransactionDate(tx)
   if (!dateStr) return null
   const d = new Date(dateStr)
   if (isNaN(d.getTime())) return null
@@ -48,32 +78,34 @@ export function formatPeriodLabel(periodKey) {
 }
 
 export function getDashboardFilterOptions(transactions) {
-  const periods = new Set()
   const customers = new Set()
-  const statuses = new Set()
   const pics = new Set()
 
   transactions.forEach((tx) => {
-    const period = getTransactionPeriod(tx)
-    if (period) periods.add(period)
     if (tx.customer) customers.add(tx.customer)
-    if (tx.status) statuses.add(tx.status)
     pics.add(getCurrentPIC(tx))
   })
 
   return {
-    periods: [...periods].sort().reverse(),
     transactionTypes: ['Domestic', 'Export'],
     customers: [...customers].sort(),
-    statuses: [...statuses].sort(),
+    statuses: [...PRIMARY_STATUSES],
     agingBuckets: AGING_BUCKETS.map((b) => ({ key: b.key, label: b.label })),
     pics: [...pics].sort(),
   }
 }
 
+function isDateInRange(dateStr, dateFrom, dateTo) {
+  if (!dateStr) return !dateFrom && !dateTo
+  if (dateFrom && dateStr < dateFrom) return false
+  if (dateTo && dateStr > dateTo) return false
+  return true
+}
+
 export function applyDashboardFilters(transactions, filters, today = new Date()) {
   return transactions.filter((tx) => {
-    if (filters.period && getTransactionPeriod(tx) !== filters.period) return false
+    const txDate = getTransactionDate(tx)
+    if (!isDateInRange(txDate, filters.dateFrom, filters.dateTo)) return false
     if (filters.transactionType && tx.transactionType !== filters.transactionType) return false
     if (filters.customer && tx.customer !== filters.customer) return false
     if (filters.status && tx.status !== filters.status) return false
@@ -82,8 +114,6 @@ export function applyDashboardFilters(transactions, filters, today = new Date())
     return true
   })
 }
-
-const BOTTLENECK_ROLES = ['MSCS', 'Sales', 'SSU', 'Tax Team', 'Banking']
 
 function getTransactionAmount(tx) {
   const invoice = parseNumber(tx.invoiceValue)
@@ -109,17 +139,17 @@ export function getDaysOverdue(tx, today = new Date()) {
   return Math.max(0, diff)
 }
 
+/** A/R aging days: days past due (0 for completed / not yet due). */
+export function getAgingDays(tx, today = new Date()) {
+  return getDaysOverdue(tx, today)
+}
+
 export function getAgingBucket(tx, today = new Date()) {
-  if (tx.status === STATUSES.COMPLETED) return 'notDue'
-  const due = deriveDueDate(tx)
-  if (!due) return 'notDue'
-  const dueDate = new Date(due)
-  const daysOverdue = Math.floor((today - dueDate) / 86400000)
-  if (daysOverdue <= 0) return 'notDue'
-  if (daysOverdue <= 7) return '1-7'
-  if (daysOverdue <= 14) return '8-14'
-  if (daysOverdue <= 30) return '15-30'
-  return '30+'
+  if (tx.status === STATUSES.COMPLETED) return null
+  const days = getAgingDays(tx, today)
+  if (days <= 30) return '0-30'
+  if (days <= 60) return '30-60'
+  return '60+'
 }
 
 export function getCurrentPIC(tx) {
@@ -142,7 +172,7 @@ export function getCurrentPIC(tx) {
   return getStageLabel(stage, tx.pendingApprovals)
 }
 
-function normalizePipelineStage(tx) {
+export function normalizePipelineStage(tx) {
   const stage = tx.workflowStage
   if (stage === WORKFLOW_STAGES.MSCS) return 'mscs'
   if ([WORKFLOW_STAGES.SALES, WORKFLOW_STAGES.SSU0, WORKFLOW_STAGES.PARALLEL].includes(stage)) {
@@ -154,17 +184,6 @@ function normalizePipelineStage(tx) {
   if (stage === WORKFLOW_STAGES.BANKING) return 'banking'
   if (stage === WORKFLOW_STAGES.COMPLETED) return 'archive'
   return 'mscs'
-}
-
-function getBottleneckRole(tx) {
-  if (tx.status !== STATUSES.ON_APPROVAL) return null
-  const pic = getCurrentPIC(tx)
-  if (pic === 'Tax Team') return 'Tax Team'
-  if (pic.startsWith('SSU') || pic.includes('SSU')) return 'SSU'
-  if (pic === 'Sales' || pic.includes('Sales')) return 'Sales'
-  if (pic === 'Banking') return 'Banking'
-  if (pic === 'MSCS') return 'MSCS'
-  return null
 }
 
 function getProcessingDays(tx) {
@@ -181,21 +200,26 @@ function getProcessingDays(tx) {
   return Math.max(0, Math.floor((end - start) / 86400000))
 }
 
-function isReadyForPayment(tx) {
-  return tx.workflowStage === WORKFLOW_STAGES.BANKING ||
+/** Banking stage with BTF Approved clearing status. */
+export function isReadyForPayment(tx) {
+  return tx.workflowStage === WORKFLOW_STAGES.BANKING &&
     tx.clearingIncomingStatus === 'BTF Approved'
 }
 
-function isPendingApproval(tx, role) {
-  if (tx.status === STATUSES.ON_APPROVAL) return true
-  if (role && tx.status === STATUSES.ON_APPROVAL) {
-    return getMyApprovalDisplayStatus(role, tx) === STATUSES.NEED_APPROVAL
-  }
-  return false
+export function isPendingApproval(tx) {
+  return tx.status === STATUSES.ON_APPROVAL
+}
+
+export function isRejected(tx) {
+  return tx.status === STATUSES.NEED_REVIEW
 }
 
 function isOverdue(tx, today = new Date()) {
   return tx.status !== STATUSES.COMPLETED && getDaysOverdue(tx, today) > 0
+}
+
+function isPendingForPic(tx) {
+  return tx.status === STATUSES.ON_APPROVAL || tx.status === STATUSES.NEED_REVIEW
 }
 
 function getWatchlistPriority(tx, today = new Date()) {
@@ -208,6 +232,112 @@ function getWatchlistPriority(tx, today = new Date()) {
   return score
 }
 
+function mapHistoryToNode(entry) {
+  const { role, action, subStage } = entry
+  if (role === 'MSCS') return 'mscs'
+  if (role === 'Sales') return 'sales_ssu0'
+  if (role === 'SSU') {
+    if (subStage === 'SSU 0') return 'sales_ssu0'
+    if (subStage === 'SSU I') return 'ssu1'
+    if (subStage === 'SSU II') return 'ssu2'
+    return 'sales_ssu0'
+  }
+  if (role === 'Tax') return 'tax'
+  if (role === 'Banking') {
+    if (action === 'Completed') return 'archive'
+    return 'banking'
+  }
+  return null
+}
+
+function daysBetween(dateA, dateB) {
+  const a = new Date(dateA)
+  const b = new Date(dateB)
+  if (isNaN(a.getTime()) || isNaN(b.getTime())) return null
+  return Math.max(0, (b - a) / 86400000)
+}
+
+/**
+ * Collect dwell times (days) for each departmental handoff from approvalHistory.
+ */
+function collectHandoffDurations(transactions) {
+  const buckets = Object.fromEntries(HANDOFF_DEFS.map((h) => [h.key, []]))
+
+  transactions.forEach((tx) => {
+    const history = (tx.approvalHistory || [])
+      .filter((e) => e?.date && ['Submitted', 'Resubmitted', 'Approve', 'Completed'].includes(e.action))
+      .slice()
+      .sort((a, b) => String(a.date).localeCompare(String(b.date)))
+
+    if (!history.length) return
+
+    const nodes = []
+    history.forEach((entry) => {
+      const node = mapHistoryToNode(entry)
+      if (!node) return
+      const last = nodes[nodes.length - 1]
+      if (last && last.node === node) {
+        last.date = entry.date
+        return
+      }
+      nodes.push({ node, date: entry.date })
+    })
+
+    for (let i = 0; i < nodes.length - 1; i++) {
+      const from = nodes[i]
+      const to = nodes[i + 1]
+      const handoff = HANDOFF_DEFS.find((h) => h.from === from.node && h.to === to.node)
+      if (!handoff) continue
+      const days = daysBetween(from.date, to.date)
+      if (days != null) buckets[handoff.key].push(days)
+    }
+  })
+
+  return buckets
+}
+
+export function formatProcessingDuration(days) {
+  if (days == null || Number.isNaN(days)) return '—'
+  if (days < 1) {
+    const hours = Math.round(days * 24)
+    return hours <= 0 ? '< 1h' : `${hours}h`
+  }
+  const wholeDays = Math.floor(days)
+  const hours = Math.round((days - wholeDays) * 24)
+  if (hours <= 0) return `${wholeDays}d`
+  return `${wholeDays}d ${hours}h`
+}
+
+function buildInvoiceTrend(transactions) {
+  const byMonth = {}
+  transactions.forEach((tx) => {
+    const period = getTransactionPeriod(tx)
+    if (!period) return
+    if (!byMonth[period]) {
+      byMonth[period] = { period, volume: 0, value: 0 }
+    }
+    byMonth[period].volume += 1
+    byMonth[period].value += getTransactionAmount(tx)
+  })
+  const trend = Object.values(byMonth).sort((a, b) => a.period.localeCompare(b.period))
+  const maxVolume = Math.max(...trend.map((t) => t.volume), 1)
+  const maxValue = Math.max(...trend.map((t) => t.value), 1)
+  return { trend, maxVolume, maxValue }
+}
+
+function buildStatusDistribution(transactions) {
+  const total = transactions.length || 1
+  return PRIMARY_STATUSES.map((status) => {
+    const count = transactions.filter((tx) => tx.status === status).length
+    return {
+      status,
+      count,
+      percentage: Math.round((count / total) * 100),
+      color: STATUS_CHART_COLORS[status] || '#94a3b8',
+    }
+  })
+}
+
 export function buildDashboardMetrics(transactions, role = null) {
   const today = new Date()
   const active = transactions.filter((tx) => tx.status !== STATUSES.COMPLETED)
@@ -217,13 +347,15 @@ export function buildDashboardMetrics(transactions, role = null) {
 
   const pendingApproval = transactions.filter((tx) => isPendingApproval(tx)).length
   const readyForPayment = transactions.filter((tx) => isReadyForPayment(tx)).length
+  const rejectedCount = transactions.filter((tx) => isRejected(tx)).length
 
-  const overdueTxs = transactions.filter((tx) => isOverdue(tx, today))
-  const overdueValue = overdueTxs.reduce((sum, tx) => sum + getTransactionAmount(tx), 0)
-  const overdueCount = overdueTxs.length
+  const completedTxs = transactions.filter((tx) => tx.status === STATUSES.COMPLETED)
+  const completedCount = completedTxs.length
+  const completedPercentage = totalInvoiceCount
+    ? Math.round((completedCount / totalInvoiceCount) * 100)
+    : 0
 
-  const completedWithTime = transactions
-    .filter((tx) => tx.status === STATUSES.COMPLETED)
+  const completedWithTime = completedTxs
     .map((tx) => getProcessingDays(tx))
     .filter((d) => d != null)
   const avgProcessingTime = completedWithTime.length
@@ -241,7 +373,9 @@ export function buildDashboardMetrics(transactions, role = null) {
   })
 
   const agingByBucket = AGING_BUCKETS.map((bucket) => {
-    const matching = transactions.filter((tx) => getAgingBucket(tx, today) === bucket.key)
+    const matching = transactions.filter(
+      (tx) => tx.status !== STATUSES.COMPLETED && getAgingBucket(tx, today) === bucket.key
+    )
     return {
       ...bucket,
       count: matching.length,
@@ -249,23 +383,55 @@ export function buildDashboardMetrics(transactions, role = null) {
     }
   })
   const maxAgingValue = Math.max(...agingByBucket.map((b) => b.value), 1)
+  const maxAgingCount = Math.max(...agingByBucket.map((b) => b.count), 1)
 
-  const bottleneckCounts = BOTTLENECK_ROLES.map((roleName) => ({
-    role: roleName,
-    count: transactions.filter((tx) => getBottleneckRole(tx) === roleName).length,
-  }))
-  const maxBottleneck = Math.max(...bottleneckCounts.map((b) => b.count), 1)
-
-  const customerOverdue = {}
-  overdueTxs.forEach((tx) => {
-    const customer = tx.customer || 'Unknown'
-    customerOverdue[customer] = (customerOverdue[customer] || 0) + getTransactionAmount(tx)
+  const pendingTxs = transactions.filter((tx) => isPendingForPic(tx))
+  const picCountsMap = {}
+  pendingTxs.forEach((tx) => {
+    const pic = getCurrentPIC(tx)
+    picCountsMap[pic] = (picCountsMap[pic] || 0) + 1
   })
-  const topOverdueCustomers = Object.entries(customerOverdue)
+  const pendingByPic = Object.entries(picCountsMap)
+    .map(([pic, count]) => ({ pic, count }))
+    .sort((a, b) => b.count - a.count)
+  const maxPendingPic = Math.max(...pendingByPic.map((p) => p.count), 1)
+
+  const agingOver30 = transactions.filter(
+    (tx) => tx.status !== STATUSES.COMPLETED && getAgingDays(tx, today) > 30
+  )
+  const customerAging = {}
+  agingOver30.forEach((tx) => {
+    const customer = tx.customer || 'Unknown'
+    customerAging[customer] = (customerAging[customer] || 0) + getTransactionAmount(tx)
+  })
+  const topAgingCustomers = Object.entries(customerAging)
     .map(([customer, value]) => ({ customer, value }))
     .sort((a, b) => b.value - a.value)
     .slice(0, 10)
-  const maxOverdueCustomer = Math.max(...topOverdueCustomers.map((c) => c.value), 1)
+  const maxAgingCustomer = Math.max(...topAgingCustomers.map((c) => c.value), 1)
+
+  const handoffDurations = collectHandoffDurations(transactions)
+  const processingByActivity = HANDOFF_DEFS.map((handoff) => {
+    const requests = handoffDurations[handoff.key] || []
+    const avgDays = requests.length
+      ? requests.reduce((a, b) => a + b, 0) / requests.length
+      : null
+    return {
+      ...handoff,
+      requestCount: requests.length,
+      avgDays,
+      avgLabel: formatProcessingDuration(avgDays),
+    }
+  })
+  const maxHandoffDays = Math.max(
+    ...processingByActivity.map((h) => h.avgDays || 0),
+    0.1
+  )
+
+  const { trend: invoiceTrend, maxVolume: maxTrendVolume, maxValue: maxTrendValue } =
+    buildInvoiceTrend(transactions)
+
+  const statusDistribution = buildStatusDistribution(transactions)
 
   const watchlist = [...transactions]
     .filter((tx) => tx.status !== STATUSES.COMPLETED && tx.status !== STATUSES.DRAFT && tx.status !== STATUSES.NEW)
@@ -278,7 +444,7 @@ export function buildDashboardMetrics(transactions, role = null) {
       dueDate: deriveDueDate(tx),
       status: role ? getMyApprovalDisplayStatus(role, tx) : tx.status,
       pic: getCurrentPIC(tx),
-      agingDays: getDaysOverdue(tx, today),
+      agingDays: getAgingDays(tx, today),
       priority: getWatchlistPriority(tx, today),
     }))
     .sort((a, b) => b.priority - a.priority)
@@ -290,23 +456,127 @@ export function buildDashboardMetrics(transactions, role = null) {
       totalInvoiceCount,
       pendingApproval,
       readyForPayment,
-      overdueValue,
-      overdueCount,
+      rejectedCount,
+      completedCount,
+      completedPercentage,
       avgProcessingTime,
     },
     pipeline,
     agingByBucket,
     maxAgingValue,
-    bottleneckCounts,
-    maxBottleneck,
-    topOverdueCustomers,
-    maxOverdueCustomer,
+    maxAgingCount,
+    pendingByPic,
+    maxPendingPic,
+    topAgingCustomers,
+    maxAgingCustomer,
+    processingByActivity,
+    maxHandoffDays,
+    invoiceTrend,
+    maxTrendVolume,
+    maxTrendValue,
+    statusDistribution,
     watchlist,
     activeCount: active.length,
   }
 }
 
-export function formatCompactCurrency(value, currency = 'IDR') {
+export function buildDashboardExportRows(transactions, today = new Date()) {
+  return transactions.map((tx) => ({
+    invoiceNumber: tx.invoiceNumber || tx.salesOrder || '',
+    salesOrder: tx.salesOrder || '',
+    customer: tx.customer || '',
+    transactionType: tx.transactionType || '',
+    status: tx.status || '',
+    pic: getCurrentPIC(tx),
+    invoiceDate: getTransactionDate(tx) || '',
+    dueDate: deriveDueDate(tx) || '',
+    agingDays: getAgingDays(tx, today),
+    agingBucket: getAgingBucket(tx, today),
+    amount: getTransactionAmount(tx),
+    currency: tx.currency || 'IDR',
+    workflowStage: getStageLabel(tx.workflowStage, tx.pendingApprovals),
+  }))
+}
+
+export const DASHBOARD_EXPORT_HEADERS = [
+  { key: 'invoiceNumber', label: 'Invoice No' },
+  { key: 'salesOrder', label: 'Sales Order' },
+  { key: 'customer', label: 'Customer' },
+  { key: 'transactionType', label: 'Type' },
+  { key: 'status', label: 'Status' },
+  { key: 'pic', label: 'Current PIC' },
+  { key: 'invoiceDate', label: 'Invoice Date' },
+  { key: 'dueDate', label: 'Due Date' },
+  { key: 'agingDays', label: 'Aging Days' },
+  { key: 'agingBucket', label: 'Aging Bucket' },
+  {
+    key: 'amount',
+    label: 'Amount',
+    value: (row) => `${row.currency} ${new Intl.NumberFormat('en-US').format(row.amount)}`,
+  },
+  { key: 'workflowStage', label: 'Workflow Stage' },
+]
+
+const PIPELINE_DRILL_TITLES = Object.fromEntries(
+  PIPELINE_STAGES.map((s) => [s.key, `${s.label} — Pipeline`])
+)
+
+export const DRILL_DOWN_TITLES = {
+  totalValue: 'Total Invoice Value',
+  totalCount: 'Total Invoice Count',
+  pending: 'Pending Approval — On Approval',
+  ready: 'Ready for Payment — Banking (BTF Approved)',
+  rejected: 'Rejected Invoices',
+  completed: 'Completed Invoices',
+  ...Object.fromEntries(
+    Object.entries(PIPELINE_DRILL_TITLES).map(([key, title]) => [`pipeline:${key}`, title])
+  ),
+}
+
+/**
+ * Filter filtered dashboard transactions for a KPI or pipeline drill-down.
+ * @param {string} drillKey e.g. 'pending' | 'pipeline:tax'
+ */
+export function getDrillDownTransactions(transactions, drillKey) {
+  if (!drillKey) return []
+
+  if (drillKey.startsWith('pipeline:')) {
+    const stageKey = drillKey.slice('pipeline:'.length)
+    return transactions.filter((tx) => normalizePipelineStage(tx) === stageKey)
+  }
+
+  switch (drillKey) {
+    case 'totalValue':
+    case 'totalCount':
+      return [...transactions]
+    case 'pending':
+      return transactions.filter((tx) => isPendingApproval(tx))
+    case 'ready':
+      return transactions.filter((tx) => isReadyForPayment(tx))
+    case 'rejected':
+      return transactions.filter((tx) => isRejected(tx))
+    case 'completed':
+      return transactions.filter((tx) => tx.status === STATUSES.COMPLETED)
+    default:
+      return []
+  }
+}
+
+/** Map transactions to modal table rows (Invoice No, Customer, Amount, Status, PIC, Aging). */
+export function buildDrillDownRows(transactions, role = null, today = new Date()) {
+  return transactions.map((tx) => ({
+    id: tx.id,
+    invoiceNumber: tx.invoiceNumber || tx.salesOrder || '—',
+    customer: tx.customer || '—',
+    amount: getTransactionAmount(tx),
+    currency: tx.currency || 'IDR',
+    status: role ? getMyApprovalDisplayStatus(role, tx) : tx.status,
+    pic: getCurrentPIC(tx),
+    agingDays: getAgingDays(tx, today),
+  }))
+}
+
+export function formatCompactCurrency(value) {
   if (value >= 1_000_000_000) {
     return `Rp ${(value / 1_000_000_000).toFixed(1)}B`
   }

@@ -1,24 +1,51 @@
 <template>
   <div class="dashboard">
     <div v-if="auth.canExportDashboard" class="dashboard-toolbar">
-      <button type="button" class="export-btn" title="Export Dashboard" @click="handleExportPlaceholder">
-        <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-          <path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clip-rule="evenodd"/>
-        </svg>
-        Export
-      </button>
+      <div class="export-actions">
+        <button
+          type="button"
+          class="export-btn excel"
+          :disabled="!filteredTransactions.length"
+          title="Export current dashboard view to Excel"
+          @click="handleExportExcel"
+        >
+          <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path d="M3 3a1 1 0 011-1h4a1 1 0 011 1v2h2V3a1 1 0 011-1h4a1 1 0 011 1v14a1 1 0 01-1 1h-4a1 1 0 01-1-1v-2H9v2a1 1 0 01-1 1H4a1 1 0 01-1-1V3zm6 10V7h2v6H9zm-4 2h2V5H5v10zm10 0h-2V5h2v10z"/>
+          </svg>
+          <span>Export to Excel</span>
+        </button>
+        <button
+          type="button"
+          class="export-btn pdf"
+          :disabled="!filteredTransactions.length"
+          title="Export current dashboard view to PDF"
+          @click="handleExportPdf"
+        >
+          <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path fill-rule="evenodd" d="M4 2a2 2 0 00-2 2v12a2 2 0 002 2h8a2 2 0 002-2V8.414A2 2 0 0013.414 7L9 2.586A2 2 0 007.586 2H4zm4 6a1 1 0 011-1h.01a1 1 0 110 2H9a1 1 0 01-1-1zm-2 3a1 1 0 100 2h6a1 1 0 100-2H6zm0 3a1 1 0 100 2h4a1 1 0 100-2H6z" clip-rule="evenodd"/>
+          </svg>
+          <span>Export to PDF</span>
+        </button>
+      </div>
+      <span class="export-summary">
+        {{ filteredTransactions.length }} invoice{{ filteredTransactions.length === 1 ? '' : 's' }}
+      </span>
     </div>
 
     <!-- Filter Bar -->
     <section class="filter-bar card">
-      <div class="filter-group">
-        <label class="filter-label">Period</label>
-        <select v-model="filters.period" class="filter-select">
-          <option value="">All Periods</option>
-          <option v-for="p in filterOptions.periods" :key="p" :value="p">
-            {{ formatPeriodLabel(p) }}
-          </option>
-        </select>
+      <div class="filter-group date-range-group">
+        <label class="filter-label">Date Range</label>
+        <div class="date-range">
+          <div class="date-field">
+            <span class="date-prefix">From</span>
+            <input v-model="filters.dateFrom" type="date" class="filter-input" />
+          </div>
+          <div class="date-field">
+            <span class="date-prefix">To</span>
+            <input v-model="filters.dateTo" type="date" class="filter-input" />
+          </div>
+        </div>
       </div>
       <div class="filter-group">
         <label class="filter-label">Transaction Type</label>
@@ -64,7 +91,18 @@
 
     <!-- KPI Cards -->
     <section class="kpi-grid">
-      <div v-for="kpi in kpiCards" :key="kpi.key" class="kpi-card" :class="kpi.variant">
+      <div
+        v-for="kpi in kpiCards"
+        :key="kpi.key"
+        class="kpi-card"
+        :class="[kpi.variant, { 'kpi-clickable': kpi.drillKey }]"
+        :role="kpi.drillKey ? 'button' : undefined"
+        :tabindex="kpi.drillKey ? 0 : undefined"
+        :title="kpi.drillKey ? `View ${kpi.label} transactions` : undefined"
+        @click="kpi.drillKey && openDrillDown(kpi.drillKey)"
+        @keydown.enter.prevent="kpi.drillKey && openDrillDown(kpi.drillKey)"
+        @keydown.space.prevent="kpi.drillKey && openDrillDown(kpi.drillKey)"
+      >
         <div class="kpi-icon" v-html="kpi.icon"></div>
         <div class="kpi-content">
           <span class="kpi-label">{{ kpi.label }}</span>
@@ -79,7 +117,15 @@
       <h2 class="section-title">Invoice Processing Pipeline</h2>
       <div class="pipeline">
         <template v-for="(stage, idx) in metrics.pipeline" :key="stage.key">
-          <div class="pipeline-stage">
+          <div
+            class="pipeline-stage pipeline-stage-clickable"
+            role="button"
+            tabindex="0"
+            :title="`View ${stage.label} transactions`"
+            @click="openDrillDown(`pipeline:${stage.key}`)"
+            @keydown.enter.prevent="openDrillDown(`pipeline:${stage.key}`)"
+            @keydown.space.prevent="openDrillDown(`pipeline:${stage.key}`)"
+          >
             <div class="stage-circle" :style="{ borderColor: stage.color, color: stage.color }">
               <span class="stage-count">{{ stage.count }}</span>
             </div>
@@ -95,11 +141,117 @@
       </div>
     </section>
 
-    <!-- Charts Row -->
-    <section class="charts-grid">
-      <!-- Aging by Bucket -->
+    <!-- Avg Processing Time per Activity -->
+    <section class="card activity-card">
+      <h2 class="section-title">Average Processing Time per Activity</h2>
+      <p class="section-subtitle">
+        Mean dwell time between departmental handoffs (from Workflow Tracking Invoice history)
+      </p>
+      <div class="handoff-grid">
+        <div
+          v-for="item in metrics.processingByActivity"
+          :key="item.key"
+          class="handoff-item"
+        >
+          <div class="handoff-header">
+            <span class="handoff-label">{{ item.label }}</span>
+            <span class="handoff-value">{{ item.avgLabel }}</span>
+          </div>
+          <div class="handoff-track">
+            <div
+              class="handoff-fill"
+              :style="{ width: `${item.avgDays != null ? (item.avgDays / metrics.maxHandoffDays) * 100 : 0}%` }"
+            ></div>
+          </div>
+          <span class="handoff-meta">
+            {{ item.requestCount }} request{{ item.requestCount === 1 ? '' : 's' }}
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Trend + Status Charts -->
+    <section class="charts-grid charts-grid-2">
+      <div class="card chart-card trend-card">
+        <h2 class="section-title">Invoice Trend per Month</h2>
+        <div class="trend-legend">
+          <span class="legend-item"><i class="legend-swatch volume"></i> Volume</span>
+          <span class="legend-item"><i class="legend-swatch value"></i> Value</span>
+        </div>
+        <div v-if="metrics.invoiceTrend.length" class="trend-chart">
+          <svg
+            class="trend-svg"
+            viewBox="0 0 600 220"
+            preserveAspectRatio="none"
+            role="img"
+            aria-label="Invoice volume and value trend by month"
+          >
+            <polyline
+              class="trend-line volume-line"
+              fill="none"
+              :points="volumeLinePoints"
+            />
+            <polyline
+              class="trend-line value-line"
+              fill="none"
+              :points="valueLinePoints"
+            />
+            <circle
+              v-for="(pt, i) in volumePoints"
+              :key="`v-${i}`"
+              :cx="pt.x"
+              :cy="pt.y"
+              r="3.5"
+              class="trend-dot volume-dot"
+            />
+            <circle
+              v-for="(pt, i) in valuePoints"
+              :key="`a-${i}`"
+              :cx="pt.x"
+              :cy="pt.y"
+              r="3.5"
+              class="trend-dot value-dot"
+            />
+          </svg>
+          <div class="trend-labels">
+            <span
+              v-for="item in metrics.invoiceTrend"
+              :key="item.period"
+              class="trend-month"
+              :title="`${formatPeriodLabel(item.period)}: ${item.volume} invoices, ${formatCompactCurrency(item.value)}`"
+            >
+              {{ shortMonthLabel(item.period) }}
+            </span>
+          </div>
+        </div>
+        <p v-else class="empty-chart">No trend data for current filters</p>
+      </div>
+
       <div class="card chart-card">
-        <h2 class="section-title">Invoice Aging by Bucket</h2>
+        <h2 class="section-title">Invoice by Status</h2>
+        <div class="status-chart">
+          <div class="donut" :style="{ background: donutGradient }">
+            <div class="donut-hole">
+              <span class="donut-total">{{ metrics.kpis.totalInvoiceCount }}</span>
+              <span class="donut-label">Total</span>
+            </div>
+          </div>
+          <ul class="status-legend">
+            <li v-for="item in metrics.statusDistribution" :key="item.status">
+              <span class="status-swatch" :style="{ background: item.color }"></span>
+              <span class="status-name">{{ item.status }}</span>
+              <span class="status-count">{{ item.count }}</span>
+              <span class="status-pct">{{ item.percentage }}%</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Aging / Customers / PIC -->
+    <section class="charts-grid">
+      <div class="card chart-card">
+        <h2 class="section-title">A/R Aging Days</h2>
         <div class="bar-chart vertical">
           <div
             v-for="bucket in metrics.agingByBucket"
@@ -109,21 +261,24 @@
             <span class="bar-value">{{ bucket.count }}</span>
             <div class="bar-track">
               <div
-                class="bar-fill blue"
-                :style="{ height: `${(bucket.value / metrics.maxAgingValue) * 100}%` }"
+                class="bar-fill"
+                :style="{
+                  height: `${(bucket.count / metrics.maxAgingCount) * 100}%`,
+                  background: `linear-gradient(180deg, ${bucket.color}, ${bucket.color}cc)`,
+                }"
               ></div>
             </div>
             <span class="bar-label">{{ bucket.label }}</span>
+            <span class="bar-sub">{{ formatCompactCurrency(bucket.value) }}</span>
           </div>
         </div>
       </div>
 
-      <!-- Top Overdue Customers -->
       <div class="card chart-card">
-        <h2 class="section-title">Top Overdue Customers</h2>
-        <div v-if="metrics.topOverdueCustomers.length" class="bar-chart horizontal">
+        <h2 class="section-title">Top 10 Customers with Aging &gt; 30 days</h2>
+        <div v-if="metrics.topAgingCustomers.length" class="bar-chart horizontal">
           <div
-            v-for="item in metrics.topOverdueCustomers"
+            v-for="item in metrics.topAgingCustomers"
             :key="item.customer"
             class="h-bar-row"
           >
@@ -131,34 +286,34 @@
             <div class="h-bar-track">
               <div
                 class="h-bar-fill red"
-                :style="{ width: `${(item.value / metrics.maxOverdueCustomer) * 100}%` }"
+                :style="{ width: `${(item.value / metrics.maxAgingCustomer) * 100}%` }"
               ></div>
             </div>
             <span class="h-bar-value">{{ formatCompactCurrency(item.value) }}</span>
           </div>
         </div>
-        <p v-else class="empty-chart">No overdue customers</p>
+        <p v-else class="empty-chart">No customers with aging over 30 days</p>
       </div>
 
-      <!-- Bottleneck by Responsible Party -->
       <div class="card chart-card">
-        <h2 class="section-title">Bottleneck by Responsible Party</h2>
-        <div class="bar-chart horizontal">
+        <h2 class="section-title">Pending by PIC</h2>
+        <div v-if="metrics.pendingByPic.length" class="bar-chart horizontal">
           <div
-            v-for="item in metrics.bottleneckCounts"
-            :key="item.role"
+            v-for="item in metrics.pendingByPic"
+            :key="item.pic"
             class="h-bar-row"
           >
-            <span class="h-bar-label">{{ item.role }}</span>
+            <span class="h-bar-label">{{ item.pic }}</span>
             <div class="h-bar-track">
               <div
                 class="h-bar-fill purple"
-                :style="{ width: `${(item.count / metrics.maxBottleneck) * 100}%` }"
+                :style="{ width: `${(item.count / metrics.maxPendingPic) * 100}%` }"
               ></div>
             </div>
             <span class="h-bar-value">{{ item.count }}</span>
           </div>
         </div>
+        <p v-else class="empty-chart">No pending invoices</p>
       </div>
     </section>
 
@@ -211,6 +366,13 @@
         </table>
       </div>
     </section>
+
+    <DashboardDrillDownModal
+      :show="drillDown.open"
+      :title="drillDown.title"
+      :rows="drillDown.rows"
+      @close="closeDrillDown"
+    />
   </div>
 </template>
 
@@ -220,20 +382,34 @@ import { useAuthStore } from '../../stores/auth'
 import { useTransactionsStore } from '../../stores/transactions'
 import {
   applyDashboardFilters,
+  buildDashboardExportRows,
   buildDashboardMetrics,
+  buildDrillDownRows,
+  DASHBOARD_EXPORT_HEADERS,
   DEFAULT_DASHBOARD_FILTERS,
+  DRILL_DOWN_TITLES,
   formatCompactCurrency,
   formatPeriodLabel,
   getDashboardFilterOptions,
+  getDrillDownTransactions,
 } from '../../utils/dashboard'
+import { exportToExcel, exportToPdf } from '../../utils/exportFile'
 import { formatCurrency, formatDate, formatNumber } from '../../utils/formatters'
 import StatusBadge from '../../components/common/StatusBadge.vue'
-import { toastSuccess } from '../../utils/toast'
+import DashboardDrillDownModal from '../../components/common/DashboardDrillDownModal.vue'
+import { toastSuccess, toastError } from '../../utils/toast'
 
 const auth = useAuthStore()
 const txStore = useTransactionsStore()
 
 const filters = reactive({ ...DEFAULT_DASHBOARD_FILTERS })
+
+const drillDown = reactive({
+  open: false,
+  key: '',
+  title: '',
+  rows: [],
+})
 
 const filterOptions = computed(() =>
   getDashboardFilterOptions(txStore.transactions)
@@ -251,12 +427,102 @@ const metrics = computed(() =>
   buildDashboardMetrics(filteredTransactions.value, auth.actorRole)
 )
 
-function clearFilters() {
-  Object.assign(filters, DEFAULT_DASHBOARD_FILTERS)
+const TREND_PAD_X = 24
+const TREND_PAD_Y = 16
+const TREND_W = 600
+const TREND_H = 220
+
+function trendCoords(values, max) {
+  const n = values.length
+  if (!n) return []
+  const innerW = TREND_W - TREND_PAD_X * 2
+  const innerH = TREND_H - TREND_PAD_Y * 2
+  return values.map((v, i) => {
+    const x = n === 1 ? TREND_W / 2 : TREND_PAD_X + (i / (n - 1)) * innerW
+    const y = TREND_PAD_Y + innerH - (v / max) * innerH
+    return { x, y }
+  })
 }
 
-function handleExportPlaceholder() {
-  toastSuccess('Dashboard export will be available in a future release')
+const volumePoints = computed(() =>
+  trendCoords(
+    metrics.value.invoiceTrend.map((t) => t.volume),
+    metrics.value.maxTrendVolume
+  )
+)
+
+const valuePoints = computed(() =>
+  trendCoords(
+    metrics.value.invoiceTrend.map((t) => t.value),
+    metrics.value.maxTrendValue
+  )
+)
+
+const volumeLinePoints = computed(() =>
+  volumePoints.value.map((p) => `${p.x},${p.y}`).join(' ')
+)
+
+const valueLinePoints = computed(() =>
+  valuePoints.value.map((p) => `${p.x},${p.y}`).join(' ')
+)
+
+const donutGradient = computed(() => {
+  const items = metrics.value.statusDistribution
+  const total = items.reduce((s, i) => s + i.count, 0)
+  if (!total) return 'conic-gradient(#e5e7eb 0% 100%)'
+  let cursor = 0
+  const stops = items.map((item) => {
+    const start = cursor
+    cursor += (item.count / total) * 100
+    return `${item.color} ${start}% ${cursor}%`
+  })
+  return `conic-gradient(${stops.join(', ')})`
+})
+
+function shortMonthLabel(periodKey) {
+  const [year, month] = periodKey.split('-')
+  const date = new Date(Number(year), Number(month) - 1)
+  return date.toLocaleDateString('en-US', { month: 'short', year: '2-digit' })
+}
+
+function clearFilters() {
+  Object.assign(filters, { ...DEFAULT_DASHBOARD_FILTERS })
+}
+
+function handleExportExcel() {
+  const rows = buildDashboardExportRows(filteredTransactions.value)
+  exportToExcel(DASHBOARD_EXPORT_HEADERS, rows, 'dashboard-export')
+  toastSuccess('Dashboard data exported to Excel')
+}
+
+function handleExportPdf() {
+  const rows = buildDashboardExportRows(filteredTransactions.value)
+  const opened = exportToPdf(
+    'Dashboard — Invoice Summary',
+    DASHBOARD_EXPORT_HEADERS,
+    rows,
+    'dashboard-export'
+  )
+  if (opened) {
+    toastSuccess('PDF export opened — use Print to save')
+  } else {
+    toastError('Allow pop-ups to export the dashboard to PDF')
+  }
+}
+
+function openDrillDown(drillKey) {
+  const txs = getDrillDownTransactions(filteredTransactions.value, drillKey)
+  drillDown.key = drillKey
+  drillDown.title = DRILL_DOWN_TITLES[drillKey] || 'Transactions'
+  drillDown.rows = buildDrillDownRows(txs, auth.actorRole)
+  drillDown.open = true
+}
+
+function closeDrillDown() {
+  drillDown.open = false
+  drillDown.key = ''
+  drillDown.title = ''
+  drillDown.rows = []
 }
 
 const kpiCards = computed(() => {
@@ -264,6 +530,7 @@ const kpiCards = computed(() => {
   return [
     {
       key: 'totalValue',
+      drillKey: 'totalValue',
       label: 'Total Invoice Value',
       value: formatCompactCurrency(k.totalInvoiceValue),
       sub: 'All transactions',
@@ -272,6 +539,7 @@ const kpiCards = computed(() => {
     },
     {
       key: 'totalCount',
+      drillKey: 'totalCount',
       label: 'Total Invoice Count',
       value: formatNumber(k.totalInvoiceCount),
       sub: `${metrics.value.activeCount} active`,
@@ -280,6 +548,7 @@ const kpiCards = computed(() => {
     },
     {
       key: 'pending',
+      drillKey: 'pending',
       label: 'Pending Approval',
       value: formatNumber(k.pendingApproval),
       sub: 'On Approval status',
@@ -288,22 +557,34 @@ const kpiCards = computed(() => {
     },
     {
       key: 'ready',
+      drillKey: 'ready',
       label: 'Ready for Payment',
       value: formatNumber(k.readyForPayment),
-      sub: 'Banking / BTF Approved',
+      sub: 'Banking · BTF Approved',
       variant: 'kpi-green',
       icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><path d="M22 4L12 14.01l-3-3"/></svg>',
     },
     {
-      key: 'overdue',
-      label: 'Overdue Invoices',
-      value: formatCompactCurrency(k.overdueValue),
-      sub: `${k.overdueCount} invoices`,
+      key: 'rejected',
+      drillKey: 'rejected',
+      label: 'Rejected',
+      value: formatNumber(k.rejectedCount),
+      sub: 'Rejected status',
       variant: 'kpi-red',
-      icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+      icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M15 9l-6 6M9 9l6 6"/></svg>',
+    },
+    {
+      key: 'completed',
+      drillKey: 'completed',
+      label: 'Completed Invoices',
+      value: formatNumber(k.completedCount),
+      sub: `${k.completedPercentage}% of total`,
+      variant: 'kpi-emerald',
+      icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>',
     },
     {
       key: 'avgTime',
+      drillKey: null,
       label: 'Avg Processing Time',
       value: `${k.avgProcessingTime.toFixed(1)} days`,
       sub: 'End-to-end average',
@@ -314,8 +595,8 @@ const kpiCards = computed(() => {
 })
 
 function agingClass(days) {
-  if (days > 30) return 'aging-critical'
-  if (days > 14) return 'aging-warning'
+  if (days > 60) return 'aging-critical'
+  if (days > 30) return 'aging-warning'
   if (days > 0) return 'aging-mild'
   return 'aging-ok'
 }
@@ -330,34 +611,63 @@ function agingClass(days) {
 
 .dashboard-toolbar {
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
   margin-bottom: -0.5rem;
+}
+
+.export-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
 }
 
 .export-btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.375rem;
-  padding: 0.5rem 0.875rem;
-  border: 1px solid #e5e7eb;
+  gap: 0.5rem;
+  padding: 0.5625rem 0.875rem;
+  border: 1px solid #dbe2ea;
   border-radius: 0.5rem;
-  background: white;
+  background: #ffffff;
   color: #374151;
   font-size: 0.8125rem;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.04);
+  transition: background 0.15s, border-color 0.15s, box-shadow 0.15s, transform 0.15s;
 }
 
 .export-btn svg {
   width: 1rem;
   height: 1rem;
-  color: #6b7280;
 }
 
-.export-btn:hover {
-  background: #f9fafb;
-  border-color: #d1d5db;
+.export-btn.excel svg { color: #15803d; }
+.export-btn.pdf svg { color: #dc2626; }
+
+.export-btn:hover:not(:disabled) {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+  box-shadow: 0 2px 5px rgb(15 23 42 / 0.08);
+  transform: translateY(-1px);
+}
+
+.export-btn:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+.export-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.export-summary {
+  color: #64748b;
+  font-size: 0.8125rem;
+  font-weight: 500;
 }
 
 /* Filter Bar */
@@ -365,15 +675,19 @@ function agingClass(days) {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 1rem;
-  padding: 1rem 1.25rem;
+  gap: 1.25rem 1.5rem;
+  padding: 1.35rem 1.5rem;
 }
 .filter-group {
   display: flex;
   flex-direction: column;
-  gap: 0.375rem;
-  min-width: 140px;
-  flex: 1;
+  gap: 0.5rem;
+  flex: 1 1 160px;
+  min-width: 150px;
+}
+.date-range-group {
+  flex: 1.75 1 300px;
+  min-width: 280px;
 }
 .filter-label {
   font-size: 0.6875rem;
@@ -382,8 +696,26 @@ function agingClass(days) {
   text-transform: uppercase;
   letter-spacing: 0.03em;
 }
-.filter-select {
-  padding: 0.5rem 0.75rem;
+.date-range {
+  display: flex;
+  gap: 0.75rem;
+}
+.date-field {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 1;
+  min-width: 0;
+}
+.date-prefix {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: #9ca3af;
+  flex-shrink: 0;
+}
+.filter-select,
+.filter-input {
+  padding: 0.625rem 0.875rem;
   border: 1px solid #d1d5db;
   border-radius: 0.5rem;
   font-size: 0.8125rem;
@@ -392,13 +724,17 @@ function agingClass(days) {
   outline: none;
   cursor: pointer;
   transition: border-color 0.15s;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 2.5rem;
 }
-.filter-select:focus {
+.filter-select:focus,
+.filter-input:focus {
   border-color: #3b82f6;
   box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
 }
 .clear-filters-btn {
-  padding: 0.5rem 0.875rem;
+  padding: 0.625rem 1rem;
   border: 1px solid #d1d5db;
   border-radius: 0.5rem;
   background: white;
@@ -409,6 +745,8 @@ function agingClass(days) {
   white-space: nowrap;
   transition: all 0.15s;
   align-self: flex-end;
+  min-height: 2.5rem;
+  flex: 0 0 auto;
 }
 .clear-filters-btn:hover {
   border-color: #9ca3af;
@@ -416,21 +754,36 @@ function agingClass(days) {
   background: #f9fafb;
 }
 
-/* KPI Grid */
+/* KPI Grid — stretch evenly across full width */
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 1rem;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 1.25rem;
+  width: 100%;
 }
 .kpi-card {
   background: white;
   border: 1px solid #e5e7eb;
   border-radius: 0.75rem;
-  padding: 1.25rem;
+  padding: 1.35rem 1.25rem;
   display: flex;
-  gap: 1rem;
+  gap: 0.875rem;
   align-items: flex-start;
   box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+  transition: box-shadow 0.15s, border-color 0.15s, transform 0.15s;
+  min-width: 0;
+}
+.kpi-clickable {
+  cursor: pointer;
+}
+.kpi-clickable:hover {
+  border-color: #cbd5e1;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+  transform: translateY(-1px);
+}
+.kpi-clickable:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
 }
 .kpi-icon {
   width: 2.5rem;
@@ -445,6 +798,7 @@ function agingClass(days) {
 .kpi-blue .kpi-icon { background: #eff6ff; color: #2563eb; }
 .kpi-orange .kpi-icon { background: #fff7ed; color: #ea580c; }
 .kpi-green .kpi-icon { background: #f0fdf4; color: #16a34a; }
+.kpi-emerald .kpi-icon { background: #ecfdf5; color: #059669; }
 .kpi-red .kpi-icon { background: #fef2f2; color: #dc2626; }
 .kpi-teal .kpi-icon { background: #f0fdfa; color: #0d9488; }
 .kpi-content { display: flex; flex-direction: column; min-width: 0; }
@@ -453,17 +807,20 @@ function agingClass(days) {
   color: #6b7280;
   font-weight: 500;
   margin-bottom: 0.25rem;
+  line-height: 1.3;
 }
 .kpi-value {
   font-size: 1.375rem;
   font-weight: 700;
   color: #111827;
   line-height: 1.2;
+  word-break: break-word;
 }
 .kpi-sub {
   font-size: 0.6875rem;
   color: #9ca3af;
   margin-top: 0.25rem;
+  line-height: 1.35;
 }
 
 /* Cards */
@@ -479,6 +836,11 @@ function agingClass(days) {
   font-size: 1rem;
   font-weight: 700;
   color: #111827;
+}
+.section-subtitle {
+  margin: -0.75rem 0 1.25rem;
+  font-size: 0.8125rem;
+  color: #6b7280;
 }
 
 /* Pipeline */
@@ -496,6 +858,24 @@ function agingClass(days) {
   align-items: center;
   min-width: 5.5rem;
   flex-shrink: 0;
+}
+.pipeline-stage-clickable {
+  cursor: pointer;
+  padding: 0.5rem 0.375rem;
+  border-radius: 0.75rem;
+  transition: background 0.15s, box-shadow 0.15s, transform 0.15s;
+}
+.pipeline-stage-clickable:hover {
+  background: #f8fafc;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+  transform: translateY(-1px);
+}
+.pipeline-stage-clickable:hover .stage-circle {
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+}
+.pipeline-stage-clickable:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
 }
 .stage-circle {
   width: 3.5rem;
@@ -533,13 +913,198 @@ function agingClass(days) {
 }
 .pipeline-arrow svg { width: 1.25rem; height: 1.25rem; }
 
+/* Handoff processing times */
+.handoff-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+}
+.handoff-item {
+  padding: 0.875rem 1rem;
+  background: #f8fafc;
+  border: 1px solid #eef2f7;
+  border-radius: 0.625rem;
+}
+.handoff-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+.handoff-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #374151;
+}
+.handoff-value {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: #0f766e;
+  white-space: nowrap;
+}
+.handoff-track {
+  height: 0.5rem;
+  background: #e5e7eb;
+  border-radius: 9999px;
+  overflow: hidden;
+}
+.handoff-fill {
+  height: 100%;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #5eead4, #0d9488);
+  min-width: 2px;
+  transition: width 0.3s ease;
+}
+.handoff-meta {
+  display: block;
+  margin-top: 0.375rem;
+  font-size: 0.625rem;
+  color: #9ca3af;
+}
+
 /* Charts */
 .charts-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 1rem;
 }
+.charts-grid-2 {
+  grid-template-columns: 1.4fr 1fr;
+}
 .chart-card { min-height: 280px; }
+
+.trend-legend {
+  display: flex;
+  gap: 1rem;
+  margin: -0.5rem 0 1rem;
+}
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.75rem;
+  color: #6b7280;
+  font-weight: 500;
+}
+.legend-swatch {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.25rem;
+  border-radius: 9999px;
+}
+.legend-swatch.volume { background: #2563eb; }
+.legend-swatch.value { background: #10b981; }
+
+.trend-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.trend-svg {
+  width: 100%;
+  height: 180px;
+  background: #f8fafc;
+  border-radius: 0.5rem;
+  border: 1px solid #eef2f7;
+}
+.trend-line {
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.volume-line { stroke: #2563eb; }
+.value-line { stroke: #10b981; }
+.trend-dot { stroke: #fff; stroke-width: 1.5; }
+.volume-dot { fill: #2563eb; }
+.value-dot { fill: #10b981; }
+.trend-labels {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.25rem;
+}
+.trend-month {
+  flex: 1;
+  text-align: center;
+  font-size: 0.625rem;
+  color: #6b7280;
+  font-weight: 500;
+}
+
+.status-chart {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  min-height: 200px;
+}
+.donut {
+  width: 9rem;
+  height: 9rem;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.donut-hole {
+  width: 5.5rem;
+  height: 5.5rem;
+  border-radius: 50%;
+  background: white;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.donut-total {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #111827;
+  line-height: 1.1;
+}
+.donut-label {
+  font-size: 0.625rem;
+  color: #9ca3af;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.status-legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  flex: 1;
+  min-width: 0;
+}
+.status-legend li {
+  display: grid;
+  grid-template-columns: 0.75rem 1fr auto auto;
+  align-items: center;
+  gap: 0.5rem;
+}
+.status-swatch {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 0.2rem;
+}
+.status-name {
+  font-size: 0.8125rem;
+  color: #374151;
+  font-weight: 500;
+}
+.status-count {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: #111827;
+}
+.status-pct {
+  font-size: 0.75rem;
+  color: #9ca3af;
+  min-width: 2.25rem;
+  text-align: right;
+}
 
 .bar-chart.vertical {
   display: flex;
@@ -564,7 +1129,7 @@ function agingClass(days) {
 .bar-track {
   flex: 1;
   width: 100%;
-  max-width: 3rem;
+  max-width: 3.5rem;
   display: flex;
   align-items: flex-end;
   background: #f3f4f6;
@@ -577,13 +1142,18 @@ function agingClass(days) {
   min-height: 4px;
   transition: height 0.3s ease;
 }
-.bar-fill.blue { background: linear-gradient(180deg, #3b82f6, #2563eb); }
 .bar-label {
   font-size: 0.625rem;
   color: #6b7280;
   margin-top: 0.5rem;
   text-align: center;
   line-height: 1.2;
+  font-weight: 600;
+}
+.bar-sub {
+  font-size: 0.5625rem;
+  color: #9ca3af;
+  margin-top: 0.125rem;
 }
 
 .bar-chart.horizontal {
@@ -699,15 +1269,34 @@ function agingClass(days) {
 }
 
 @media (max-width: 1400px) {
-  .kpi-grid { grid-template-columns: repeat(3, 1fr); }
+  .kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .charts-grid { grid-template-columns: 1fr; }
+  .charts-grid-2 { grid-template-columns: 1fr; }
+  .handoff-grid { grid-template-columns: repeat(2, 1fr); }
 }
 @media (max-width: 768px) {
-  .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+  .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .filter-bar {
+    gap: 1rem;
+    padding: 1.15rem 1.25rem;
+  }
+  .filter-group {
+    flex: 1 1 calc(50% - 0.5rem);
+    min-width: calc(50% - 0.5rem);
+  }
+  .date-range-group {
+    flex: 1 1 100%;
+    min-width: 100%;
+  }
   .h-bar-row { grid-template-columns: 5rem 1fr 3.5rem; }
-  .filter-group { min-width: calc(50% - 0.5rem); flex: unset; }
+  .handoff-grid { grid-template-columns: 1fr; }
+  .status-chart { flex-direction: column; }
 }
 @media (max-width: 480px) {
   .kpi-grid { grid-template-columns: 1fr; }
+  .filter-group {
+    flex: 1 1 100%;
+    min-width: 100%;
+  }
 }
 </style>
