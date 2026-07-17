@@ -15,7 +15,60 @@
         <span class="simulation-badge">Simulation</span>
       </header>
 
-      <article v-if="user" class="email-card">
+      <!-- Department inactivity alert (SLA mock) -->
+      <article v-if="isInactivityEmail" class="email-card">
+        <div class="email-meta">
+          <div class="sender-avatar alert-avatar">IT</div>
+          <div>
+            <h1>Department Inactivity Alert — {{ department }}</h1>
+            <p>From: Monitoring Invoice Alerts &lt;alerts@company.com&gt;</p>
+            <p>To: Operations Distribution List</p>
+          </div>
+        </div>
+        <div class="email-body">
+          <div class="alert-banner">
+            <strong>Priority Alert</strong>
+            <span>{{ department }} · Aging 2+ days</span>
+          </div>
+          <p>Hello Team,</p>
+          <p>
+            This is an automated notification. There has been
+            <strong>no activity in the {{ department }} department for over 48 hours</strong>
+            regarding pending invoice requests.
+          </p>
+          <dl class="detail-grid">
+            <div>
+              <dt>Department</dt>
+              <dd>{{ department }}</dd>
+            </div>
+            <div>
+              <dt>Aging Status</dt>
+              <dd class="aging-value">{{ agingLabel }}</dd>
+            </div>
+            <div>
+              <dt>Pending Items</dt>
+              <dd>{{ pendingCount }} request(s)</dd>
+            </div>
+            <div>
+              <dt>SLA Threshold</dt>
+              <dd>48 hours</dd>
+            </div>
+          </dl>
+          <p>Please follow up with the responsible PIC to clear the bottleneck.</p>
+          <a class="cta-link" :href="pendingHref">
+            View Pending Transactions
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M5 12h14M13 6l6 6-6 6"/>
+            </svg>
+          </a>
+          <p class="security-note">
+            This is a mock notification for demonstration purposes. No email was sent.
+          </p>
+        </div>
+      </article>
+
+      <!-- Password reset mock (existing flow) -->
+      <article v-else-if="user" class="email-card">
         <div class="email-meta">
           <div class="sender-avatar">IT</div>
           <div>
@@ -31,7 +84,7 @@
             Use the secure link below to choose a new password.
           </p>
           <router-link
-            class="change-password-link"
+            class="cta-link"
             :to="{ name: 'ResetPassword', query: { account: user.id } }"
           >
             Change Password
@@ -56,11 +109,39 @@
 
 <script setup>
 import { computed } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useUsersStore } from '../stores/users'
+import { WORKFLOW_DEPARTMENTS } from '../utils/workflow'
+import { getPendingWorklistPath } from '../utils/inactivityAlerts'
 
 const route = useRoute()
+const router = useRouter()
 const usersStore = useUsersStore()
+
+const isInactivityEmail = computed(() => route.query.type === 'inactivity')
+
+const department = computed(() => {
+  const raw = String(route.query.department || '')
+  return WORKFLOW_DEPARTMENTS.includes(raw) ? raw : 'Unknown'
+})
+
+const idleDays = computed(() => {
+  const n = Number(route.query.idleDays)
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 2
+})
+
+const pendingCount = computed(() => {
+  const n = Number(route.query.pending)
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 1
+})
+
+const agingLabel = computed(() => `${idleDays.value}+ days (2+ day SLA breached)`)
+
+const pendingHref = computed(() => {
+  const path = getPendingWorklistPath(department.value)
+  return router.resolve(path).href
+})
+
 const user = computed(() => usersStore.getUserById(String(route.query.account || '')))
 </script>
 
@@ -139,6 +220,10 @@ const user = computed(() => usersStore.getUserById(String(route.query.account ||
   font-size: 0.75rem;
   font-weight: 800;
 }
+.sender-avatar.alert-avatar {
+  background: #fee2e2;
+  color: #b91c1c;
+}
 .email-meta h1 {
   margin-bottom: 0.375rem;
   color: #111827;
@@ -155,7 +240,52 @@ const user = computed(() => usersStore.getUserById(String(route.query.account ||
 .email-body p {
   margin-bottom: 1rem;
 }
-.change-password-link {
+.alert-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid #fecaca;
+  border-radius: 0.5rem;
+  background: #fef2f2;
+  color: #991b1b;
+  font-size: 0.8125rem;
+}
+.alert-banner strong {
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0 0 1.25rem;
+  padding: 1rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 0.5rem;
+  background: #f8fafc;
+}
+.detail-grid dt {
+  color: #94a3b8;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.detail-grid dd {
+  margin: 0.15rem 0 0;
+  color: #111827;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.aging-value {
+  color: #b91c1c !important;
+}
+.cta-link {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
@@ -168,10 +298,10 @@ const user = computed(() => usersStore.getUserById(String(route.query.account ||
   font-weight: 700;
   text-decoration: none;
 }
-.change-password-link:hover {
+.cta-link:hover {
   background: #1d4ed8;
 }
-.change-password-link svg {
+.cta-link svg {
   width: 1rem;
   height: 1rem;
 }
@@ -201,5 +331,6 @@ const user = computed(() => usersStore.getUserById(String(route.query.account ||
   .simulation-badge { display: none; }
   .email-meta { padding: 1.25rem; }
   .email-body { padding: 1.5rem 1.25rem 2rem; }
+  .detail-grid { grid-template-columns: 1fr; }
 }
 </style>

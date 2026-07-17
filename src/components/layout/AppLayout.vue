@@ -4,8 +4,11 @@
     <main class="main-content">
       <header class="page-header">
         <h1 class="page-title">{{ pageTitle }}</h1>
-        <div v-if="$slots.actions" class="header-actions">
-          <slot name="actions" />
+        <div class="header-right">
+          <NotificationBell />
+          <div v-if="$slots.actions" class="header-actions">
+            <slot name="actions" />
+          </div>
         </div>
       </header>
       <div class="page-body">
@@ -19,6 +22,7 @@
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import Sidebar from './Sidebar.vue'
+import NotificationBell from '../common/NotificationBell.vue'
 
 const route = useRoute()
 
@@ -53,6 +57,7 @@ const pageTitle = computed(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 1rem;
   padding: 1.5rem 2rem;
   background: white;
   border-bottom: 1px solid #e5e7eb;
@@ -62,6 +67,12 @@ const pageTitle = computed(() => {
   font-size: 1.5rem;
   font-weight: 700;
   color: #111827;
+}
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-shrink: 0;
 }
 .page-body {
   flex: 1;

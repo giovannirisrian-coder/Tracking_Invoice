@@ -37,67 +37,69 @@
       :type-options="typeOptions"
     />
     <div class="table-container">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th class="expand-col"></th>
-            <th v-for="col in columns" :key="col.key">{{ col.label }}</th>
-            <th v-if="showActions">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-if="filteredRows.length === 0">
-            <td :colspan="columns.length + (showActions ? 2 : 1)" class="empty-row">
-              No records found
-            </td>
-          </tr>
-          <template v-for="row in paginatedRows" :key="row.id">
-            <tr
-              class="data-row"
-              :class="{ 'row-expanded': isExpanded(row.id) }"
-              @click="toggleExpand(row.id)"
-            >
-              <td class="expand-cell" @click.stop="toggleExpand(row.id)">
-                <button
-                  class="expand-btn"
-                  :class="{ expanded: isExpanded(row.id) }"
-                  :title="isExpanded(row.id) ? 'Collapse timeline' : 'Expand timeline'"
-                  :aria-expanded="isExpanded(row.id)"
-                >
-                  <svg viewBox="0 0 20 20" fill="currentColor">
-                    <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"/>
-                  </svg>
-                </button>
-              </td>
-              <td v-for="col in columns" :key="col.key">
-                <StatusBadge v-if="col.key === 'status'" :status="getDisplayStatus(row)" />
-                <span v-else-if="col.key === 'currentTeam'" class="current-team">
-                  {{ getCurrentTeam(row) }}
-                </span>
-                <span v-else>{{ formatCell(row, col) }}</span>
-              </td>
-              <td v-if="showActions" class="actions-cell" @click.stop>
-                <button class="action-btn view" title="View Detail" @click="$emit('view', row)">
-                  <svg viewBox="0 0 20 20" fill="currentColor"><path d="M10 12a2 2 0 100-4 2 2 0 000 4z"/><path fill-rule="evenodd" d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z" clip-rule="evenodd"/></svg>
-                </button>
-                <button
-                  v-if="canEdit(row)"
-                  class="action-btn edit"
-                  title="Edit"
-                  @click="$emit('edit', row)"
-                >
-                  <svg viewBox="0 0 20 20" fill="currentColor"><path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z"/></svg>
-                </button>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th class="expand-col"></th>
+              <th v-for="col in columns" :key="col.key">{{ col.label }}</th>
+              <th v-if="showActions">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-if="filteredRows.length === 0">
+              <td :colspan="columns.length + (showActions ? 2 : 1)" class="empty-row">
+                No records found
               </td>
             </tr>
-            <tr v-if="isExpanded(row.id)" class="timeline-row">
-              <td :colspan="columns.length + (showActions ? 2 : 1)">
-                <ApprovalTimeline :transaction="row" />
-              </td>
-            </tr>
-          </template>
-        </tbody>
-      </table>
+            <template v-for="row in paginatedRows" :key="row.id">
+              <tr
+                class="data-row"
+                :class="{ 'row-expanded': isExpanded(row.id) }"
+                @click="toggleExpand(row.id)"
+              >
+                <td class="expand-cell" @click.stop="toggleExpand(row.id)">
+                  <button
+                    class="expand-btn"
+                    :class="{ expanded: isExpanded(row.id) }"
+                    :title="isExpanded(row.id) ? 'Collapse timeline' : 'Expand timeline'"
+                    :aria-expanded="isExpanded(row.id)"
+                  >
+                    <svg viewBox="0 0 20 20" fill="currentColor">
+                      <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"/>
+                    </svg>
+                  </button>
+                </td>
+                <td v-for="col in columns" :key="col.key">
+                  <StatusBadge v-if="col.key === 'status'" :status="getDisplayStatus(row)" />
+                  <span v-else-if="col.key === 'currentTeam'" class="current-team">
+                    {{ getCurrentTeam(row) }}
+                  </span>
+                  <span v-else>{{ formatCell(row, col) }}</span>
+                </td>
+                <td v-if="showActions" class="actions-cell" @click.stop>
+                  <button class="action-btn view" title="View Detail" @click="$emit('view', row)">
+                    <svg viewBox="0 0 20 20" fill="currentColor"><path d="M10 12a2 2 0 100-4 2 2 0 000 4z"/><path fill-rule="evenodd" d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z" clip-rule="evenodd"/></svg>
+                  </button>
+                  <button
+                    v-if="canEdit(row)"
+                    class="action-btn edit"
+                    title="Edit"
+                    @click="$emit('edit', row)"
+                  >
+                    <svg viewBox="0 0 20 20" fill="currentColor"><path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z"/></svg>
+                  </button>
+                </td>
+              </tr>
+              <tr v-if="isExpanded(row.id)" class="timeline-row">
+                <td :colspan="columns.length + (showActions ? 2 : 1)">
+                  <ApprovalTimeline :transaction="row" />
+                </td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+      </div>
       <TablePagination
         :current-page="currentPage"
         :total-pages="totalPages"
@@ -318,7 +320,11 @@ function toggleExpand(id) {
   background: white;
   border-radius: 0.75rem;
   border: 1px solid #e5e7eb;
+  overflow: hidden;
+}
+.table-scroll {
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 .data-table {
   width: 100%;
