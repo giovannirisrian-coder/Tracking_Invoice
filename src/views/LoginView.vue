@@ -251,11 +251,11 @@ const currentYear = new Date().getFullYear()
 
 const loginPersonas = [
   { id: 'super-admin', label: 'Super Admin', description: 'User management', iconKey: 'super-admin', match: (u) => u.role === 'Super Admin' && u.status === 'Active' },
-  { id: 'mscs', label: 'Admin · MSCS', description: 'Request & submission', iconKey: 'mscs', match: (u) => u.role === 'Admin' && u.department === 'MSCS' && u.status === 'Active' },
-  { id: 'sales', label: 'Admin · Sales', description: 'Export approvals', iconKey: 'sales', match: (u) => u.role === 'Admin' && u.department === 'Sales' && u.status === 'Active' },
-  { id: 'ssu', label: 'Admin · SSU', description: 'Document verification', iconKey: 'ssu', match: (u) => u.role === 'Admin' && u.department === 'SSU' && u.status === 'Active' },
-  { id: 'tax', label: 'Admin · Tax', description: 'Tax compliance review', iconKey: 'tax', match: (u) => u.role === 'Admin' && u.department === 'Tax' && u.status === 'Active' },
-  { id: 'banking', label: 'Admin · Banking', description: 'Payment processing', iconKey: 'banking', match: (u) => u.role === 'Admin' && u.department === 'Banking' && u.status === 'Active' },
+  { id: 'mscs', label: 'MSCS', description: 'Request & submission', iconKey: 'mscs', match: (u) => u.department === 'MSCS' && u.role !== 'Super Admin' && u.status === 'Active' },
+  { id: 'sales', label: 'Sales', description: 'Export approvals', iconKey: 'sales', match: (u) => u.department === 'Sales' && u.status === 'Active' },
+  { id: 'ssu', label: 'SSU', description: 'Document verification', iconKey: 'ssu', match: (u) => u.department === 'SSU' && u.status === 'Active' },
+  { id: 'tax', label: 'Tax', description: 'Tax compliance review', iconKey: 'tax', match: (u) => u.department === 'Tax' && u.status === 'Active' },
+  { id: 'banking', label: 'Banking', description: 'Payment processing', iconKey: 'banking', match: (u) => u.department === 'Banking' && u.status === 'Active' },
 ]
 
 const canSubmit = computed(() => email.value.trim().length > 0 && password.value.length > 0)
