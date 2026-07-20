@@ -36,12 +36,15 @@
           </div>
 
           <div class="form-group">
-            <label class="form-label">Comment</label>
+            <label class="form-label">
+              Comment
+              <span v-if="isReject" class="required">*</span>
+            </label>
             <textarea
               v-model="comment"
               rows="3"
               class="form-textarea"
-              placeholder="Optional comment..."
+              :placeholder="isReject ? 'Comment is required for rejection...' : 'Optional comment...'"
             />
           </div>
         </div>
@@ -69,9 +72,14 @@ const decision = ref('')
 const comment = ref('')
 const correction = ref('')
 
+const isReject = computed(() => decision.value === 'Reject')
+
 const isValid = computed(() => {
   if (!decision.value) return false
-  if (props.showCorrection && decision.value === 'Reject' && !correction.value) return false
+  if (isReject.value) {
+    if (!comment.value.trim()) return false
+    if (props.showCorrection && !correction.value) return false
+  }
   return true
 })
 
