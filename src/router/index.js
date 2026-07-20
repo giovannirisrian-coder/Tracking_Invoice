@@ -48,12 +48,6 @@ const routes = [
         component: () => import('../views/shared/ChangePassword.vue'),
       },
       {
-        path: 'create-new',
-        name: 'CreateNew',
-        component: () => import('../views/mscs/CreateNew.vue'),
-        meta: { actorRoles: ['MSCS'] },
-      },
-      {
         path: 'my-request',
         name: 'MyRequest',
         component: () => import('../views/mscs/MyRequest.vue'),

@@ -30,7 +30,6 @@ const pageTitle = computed(() => {
   const titles = {
     Dashboard: 'Dashboard',
     UserManagement: 'Super Admin: User Management',
-    CreateNew: 'Create New',
     MyRequest: 'My Request',
     MyApproval: 'My Approval',
     ChangePassword: 'Account Security',
