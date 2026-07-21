@@ -13,6 +13,7 @@ import {
   mapApproverRoleToKey,
   getSSUApproverKey,
   isSSUReadOnlyStage,
+  isTreasuryRole,
 } from '../utils/workflow'
 
 function getSSUSubStageLabel(tx) {
@@ -131,7 +132,7 @@ export const useTransactionsStore = defineStore('transactions', () => {
         ...reviewResult,
         approvalHistory,
       }
-      if (role === 'Banking') {
+      if (isTreasuryRole(role)) {
         reviewUpdates.clearingIncomingStatus = 'BTF Rejected'
       }
       const result = updateTransaction(id, reviewUpdates)
@@ -156,7 +157,7 @@ export const useTransactionsStore = defineStore('transactions', () => {
       updates.status = STATUSES.ON_APPROVAL
     }
 
-    if (role === 'Banking' && decision === 'Approve') {
+    if (isTreasuryRole(role) && decision === 'Approve') {
       updates.clearingIncomingStatus = 'BTF Approved'
     }
 

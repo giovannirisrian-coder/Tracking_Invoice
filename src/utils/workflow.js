@@ -1,11 +1,48 @@
 ﻿/** Permission tiers (User Management Role field) */
 export const ROLES = ['Super Admin', 'Admin', 'Viewer']
 
-/** Organizational departments (includes UI placeholders Treasury & Marketing) */
-export const DEPARTMENTS = ['MSCS', 'Sales', 'SSU', 'Tax', 'Banking', 'Treasury', 'Marketing']
+/** Consolidated departmental nomenclature */
+export const DEPT_MARKETING_SALES = 'Marketing & Sales'
+export const DEPT_TREASURY = 'Treasury'
+
+/** Organizational departments (User Management dropdown) */
+export const DEPARTMENTS = ['MSCS', DEPT_MARKETING_SALES, 'SSU', 'Tax', DEPT_TREASURY]
 
 /** Departments that map to workflow approval actors */
-export const WORKFLOW_DEPARTMENTS = ['MSCS', 'Sales', 'SSU', 'Tax', 'Banking']
+export const WORKFLOW_DEPARTMENTS = ['MSCS', DEPT_MARKETING_SALES, 'SSU', 'Tax', DEPT_TREASURY]
+
+/** Admin actor roles that use the My Approval worklist */
+export const APPROVAL_ACTOR_ROLES = [DEPT_MARKETING_SALES, 'SSU', 'Tax', DEPT_TREASURY]
+
+/** Internal pending-approval / approver keys (not display labels) */
+export const APPROVER_KEYS = {
+  MARKETING_SALES: 'marketing_sales',
+  SSU0: 'ssu0',
+  SSU1: 'ssu1',
+  SSU2: 'ssu2',
+  TAX: 'tax',
+  TREASURY: 'treasury',
+}
+
+const LEGACY_DEPT_MAP = {
+  Sales: DEPT_MARKETING_SALES,
+  Marketing: DEPT_MARKETING_SALES,
+  Banking: DEPT_TREASURY,
+}
+
+/** Migrate legacy department values to consolidated nomenclature */
+export function normalizeDepartment(dept) {
+  if (!dept) return dept
+  return LEGACY_DEPT_MAP[dept] || dept
+}
+
+export function isMarketingSalesRole(role) {
+  return role === DEPT_MARKETING_SALES || role === 'Sales' || role === 'Marketing'
+}
+
+export function isTreasuryRole(role) {
+  return role === DEPT_TREASURY || role === 'Banking'
+}
 
 /**
  * Resolves the workflow actor identity for permission checks.
@@ -41,7 +78,7 @@ export function getDefaultRouteForUser(user) {
   if (user.role === 'Viewer') return 'Dashboard'
   if (user.role === 'Admin') {
     if (user.department === 'MSCS') return 'MyRequest'
-    if (['Sales', 'SSU', 'Tax', 'Banking'].includes(user.department)) return 'MyApproval'
+    if (APPROVAL_ACTOR_ROLES.includes(user.department)) return 'MyApproval'
     return 'Dashboard'
   }
   return 'Dashboard'
@@ -52,7 +89,7 @@ export function getDefaultRouteForRole(role) {
   if (role === 'Super Admin') return 'UserManagement'
   if (role === 'Viewer' || role === 'Admin') return 'Dashboard'
   if (role === 'MSCS') return 'MyRequest'
-  if (['Sales', 'SSU', 'Tax', 'Banking'].includes(role)) return 'MyApproval'
+  if (APPROVAL_ACTOR_ROLES.includes(role)) return 'MyApproval'
   return 'Login'
 }
 
@@ -72,19 +109,19 @@ export const STATUSES = {
 
 export const WORKFLOW_STAGES = {
   MSCS: 'mscs',
-  SALES: 'sales',
+  MARKETING_SALES: 'marketing_sales',
   SSU0: 'ssu0',
   PARALLEL: 'parallel',
   SSU1: 'ssu1',
   TAX: 'tax',
   SSU2: 'ssu2',
-  BANKING: 'banking',
+  TREASURY: 'treasury',
   COMPLETED: 'completed',
 }
 
 export const RETURN_PATHS = {
   INITIAL: 'initial_submit',
-  BANKING_DIRECT: 'banking_direct',
+  TREASURY_DIRECT: 'treasury_direct',
   SSU1_STANDARD: 'ssu1_standard',
 }
 
@@ -97,8 +134,8 @@ export function deriveTransactionType(countryCode) {
 }
 
 export function getInitialStageOnSubmit(transaction) {
-  if (transaction.returnPath === RETURN_PATHS.BANKING_DIRECT) {
-    return { stage: WORKFLOW_STAGES.BANKING, pendingApprovals: [] }
+  if (transaction.returnPath === RETURN_PATHS.TREASURY_DIRECT) {
+    return { stage: WORKFLOW_STAGES.TREASURY, pendingApprovals: [] }
   }
   if (transaction.returnPath === RETURN_PATHS.SSU1_STANDARD) {
     return { stage: WORKFLOW_STAGES.SSU1, pendingApprovals: [] }
@@ -108,7 +145,7 @@ export function getInitialStageOnSubmit(transaction) {
   }
   return {
     stage: WORKFLOW_STAGES.PARALLEL,
-    pendingApprovals: ['sales', 'ssu0'],
+    pendingApprovals: [APPROVER_KEYS.MARKETING_SALES, APPROVER_KEYS.SSU0],
   }
 }
 
@@ -128,7 +165,7 @@ export function getNextStageAfterApproval(transaction, approverRole) {
     return { stage: WORKFLOW_STAGES.SSU1, pendingApprovals: [] }
   }
 
-  if (stage === WORKFLOW_STAGES.SALES) {
+  if (stage === WORKFLOW_STAGES.MARKETING_SALES) {
     return { stage: WORKFLOW_STAGES.SSU1, pendingApprovals: [] }
   }
 
@@ -136,7 +173,7 @@ export function getNextStageAfterApproval(transaction, approverRole) {
     if (domestic) {
       return { stage: WORKFLOW_STAGES.TAX, pendingApprovals: [] }
     }
-    return { stage: WORKFLOW_STAGES.BANKING, pendingApprovals: [] }
+    return { stage: WORKFLOW_STAGES.TREASURY, pendingApprovals: [] }
   }
 
   if (stage === WORKFLOW_STAGES.TAX) {
@@ -144,10 +181,10 @@ export function getNextStageAfterApproval(transaction, approverRole) {
   }
 
   if (stage === WORKFLOW_STAGES.SSU2) {
-    return { stage: WORKFLOW_STAGES.BANKING, pendingApprovals: [] }
+    return { stage: WORKFLOW_STAGES.TREASURY, pendingApprovals: [] }
   }
 
-  if (stage === WORKFLOW_STAGES.BANKING) {
+  if (stage === WORKFLOW_STAGES.TREASURY) {
     return { stage: WORKFLOW_STAGES.COMPLETED, pendingApprovals: [] }
   }
 
@@ -163,15 +200,15 @@ export function handleNeedReview(transaction, approverRole, correction = null) {
     correction: null,
   }
 
-  if (approverRole === 'banking' && correction === 'Commercial Invoice') {
+  if (approverRole === APPROVER_KEYS.TREASURY && correction === 'Commercial Invoice') {
     result.workflowStage = WORKFLOW_STAGES.SSU1
     result.returnPath = RETURN_PATHS.SSU1_STANDARD
     result.correction = correction
     return result
   }
 
-  if (approverRole === 'banking' && correction === 'Shipping Doc') {
-    result.returnPath = RETURN_PATHS.BANKING_DIRECT
+  if (approverRole === APPROVER_KEYS.TREASURY && correction === 'Shipping Doc') {
+    result.returnPath = RETURN_PATHS.TREASURY_DIRECT
     result.correction = correction
     return result
   }
@@ -182,15 +219,15 @@ export function handleNeedReview(transaction, approverRole, correction = null) {
 export function getStageLabel(stage, pendingApprovals = []) {
   const labels = {
     [WORKFLOW_STAGES.MSCS]: 'MSCS',
-    [WORKFLOW_STAGES.SALES]: 'Sales',
+    [WORKFLOW_STAGES.MARKETING_SALES]: DEPT_MARKETING_SALES,
     [WORKFLOW_STAGES.SSU0]: 'SSU 0',
     [WORKFLOW_STAGES.PARALLEL]: pendingApprovals.length
       ? `Pending: ${pendingApprovals.map(formatRole).join(' & ')}`
-      : 'Sales & SSU 0',
+      : `${DEPT_MARKETING_SALES} & SSU 0`,
     [WORKFLOW_STAGES.SSU1]: 'SSU I',
     [WORKFLOW_STAGES.TAX]: 'Tax Team',
     [WORKFLOW_STAGES.SSU2]: 'SSU II',
-    [WORKFLOW_STAGES.BANKING]: 'Banking',
+    [WORKFLOW_STAGES.TREASURY]: DEPT_TREASURY,
     [WORKFLOW_STAGES.COMPLETED]: 'Completed',
   }
   return labels[stage] || stage
@@ -217,25 +254,28 @@ export function getCurrentTeam(transaction) {
   if (workflowStage === WORKFLOW_STAGES.PARALLEL) {
     const pending = transaction.pendingApprovals || []
     const teams = []
-    if (pending.includes('sales')) teams.push('Sales')
-    if (pending.includes('ssu0')) teams.push('SSU')
+    if (pending.includes(APPROVER_KEYS.MARKETING_SALES)) teams.push(DEPT_MARKETING_SALES)
+    if (pending.includes(APPROVER_KEYS.SSU0)) teams.push('SSU')
     return teams.join(' & ')
   }
 
   const stageTeams = {
-    [WORKFLOW_STAGES.SALES]: 'Sales',
+    [WORKFLOW_STAGES.MARKETING_SALES]: DEPT_MARKETING_SALES,
     [WORKFLOW_STAGES.SSU0]: 'SSU',
     [WORKFLOW_STAGES.SSU1]: 'SSU',
     [WORKFLOW_STAGES.TAX]: 'Tax',
     [WORKFLOW_STAGES.SSU2]: 'SSU',
-    [WORKFLOW_STAGES.BANKING]: 'Banking',
+    [WORKFLOW_STAGES.TREASURY]: DEPT_TREASURY,
   }
 
   return stageTeams[workflowStage] || ''
 }
 
 function formatRole(role) {
-  const map = { sales: 'Sales', ssu0: 'SSU 0' }
+  const map = {
+    [APPROVER_KEYS.MARKETING_SALES]: DEPT_MARKETING_SALES,
+    [APPROVER_KEYS.SSU0]: 'SSU 0',
+  }
   return map[role] || role
 }
 
@@ -252,16 +292,16 @@ export function canRoleActOnTransaction(role, transaction) {
   if (transaction.status !== STATUSES.ON_APPROVAL) return false
   const stage = transaction.workflowStage
 
-  if (role === 'Sales') {
-    return stage === WORKFLOW_STAGES.SALES ||
-      (stage === WORKFLOW_STAGES.PARALLEL && transaction.pendingApprovals.includes('sales'))
+  if (isMarketingSalesRole(role)) {
+    return stage === WORKFLOW_STAGES.MARKETING_SALES ||
+      (stage === WORKFLOW_STAGES.PARALLEL && transaction.pendingApprovals.includes(APPROVER_KEYS.MARKETING_SALES))
   }
   if (role === 'SSU') {
     return [WORKFLOW_STAGES.SSU0, WORKFLOW_STAGES.SSU1, WORKFLOW_STAGES.SSU2].includes(stage) ||
-      (stage === WORKFLOW_STAGES.PARALLEL && transaction.pendingApprovals.includes('ssu0'))
+      (stage === WORKFLOW_STAGES.PARALLEL && transaction.pendingApprovals.includes(APPROVER_KEYS.SSU0))
   }
   if (role === 'Tax') return stage === WORKFLOW_STAGES.TAX
-  if (role === 'Banking') return stage === WORKFLOW_STAGES.BANKING
+  if (isTreasuryRole(role)) return stage === WORKFLOW_STAGES.TREASURY
   return false
 }
 
@@ -270,7 +310,7 @@ export function getSSUSubStage(transaction) {
   if (stage === WORKFLOW_STAGES.SSU0) return 'SSU 0'
   if (stage === WORKFLOW_STAGES.SSU1) return 'SSU I'
   if (stage === WORKFLOW_STAGES.SSU2) return 'SSU II'
-  if (stage === WORKFLOW_STAGES.PARALLEL && transaction.pendingApprovals.includes('ssu0')) return 'SSU 0'
+  if (stage === WORKFLOW_STAGES.PARALLEL && transaction.pendingApprovals.includes(APPROVER_KEYS.SSU0)) return 'SSU 0'
   return null
 }
 
@@ -281,9 +321,9 @@ export function canMSEdit(transaction) {
 
 export function canRoleEdit(role, transaction) {
   if (role === 'MSCS') return canMSEdit(transaction)
-  if (role === 'Sales') return false
+  if (isMarketingSalesRole(role)) return false
   if (role === 'Tax') return canRoleActOnTransaction('Tax', transaction)
-  if (role === 'Banking') return canRoleActOnTransaction('Banking', transaction)
+  if (isTreasuryRole(role)) return canRoleActOnTransaction(role, transaction)
   if (role === 'SSU') {
     if (transaction.status === STATUSES.NEED_REVIEW && transaction.workflowStage === WORKFLOW_STAGES.SSU1) {
       return true
@@ -294,24 +334,24 @@ export function canRoleEdit(role, transaction) {
 }
 
 export function mapApproverRoleToKey(role) {
-  if (role === 'Sales') return 'sales'
-  if (role === 'SSU') return 'ssu0'
-  if (role === 'Tax') return 'tax'
-  if (role === 'Banking') return 'banking'
+  if (isMarketingSalesRole(role)) return APPROVER_KEYS.MARKETING_SALES
+  if (role === 'SSU') return APPROVER_KEYS.SSU0
+  if (role === 'Tax') return APPROVER_KEYS.TAX
+  if (isTreasuryRole(role)) return APPROVER_KEYS.TREASURY
   return role.toLowerCase()
 }
 
 export function getSSUApproverKey(transaction) {
   const stage = transaction.workflowStage
-  if (stage === WORKFLOW_STAGES.SSU0) return 'ssu0'
-  if (stage === WORKFLOW_STAGES.SSU1) return 'ssu1'
-  if (stage === WORKFLOW_STAGES.SSU2) return 'ssu2'
-  if (stage === WORKFLOW_STAGES.PARALLEL) return 'ssu0'
+  if (stage === WORKFLOW_STAGES.SSU0) return APPROVER_KEYS.SSU0
+  if (stage === WORKFLOW_STAGES.SSU1) return APPROVER_KEYS.SSU1
+  if (stage === WORKFLOW_STAGES.SSU2) return APPROVER_KEYS.SSU2
+  if (stage === WORKFLOW_STAGES.PARALLEL) return APPROVER_KEYS.SSU0
   return null
 }
 
 export function isSSUReadOnlyStage(transaction) {
   const stage = transaction.workflowStage
   return stage === WORKFLOW_STAGES.SSU0 || stage === WORKFLOW_STAGES.SSU2 ||
-    (stage === WORKFLOW_STAGES.PARALLEL && transaction.pendingApprovals.includes('ssu0'))
+    (stage === WORKFLOW_STAGES.PARALLEL && transaction.pendingApprovals.includes(APPROVER_KEYS.SSU0))
 }

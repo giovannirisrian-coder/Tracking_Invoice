@@ -20,6 +20,9 @@ import {
   getMyApprovalDisplayStatus,
   STATUSES,
   WORKFLOW_STAGES,
+  APPROVER_KEYS,
+  isMarketingSalesRole,
+  isTreasuryRole,
 } from '../../utils/workflow'
 
 const router = useRouter()
@@ -52,10 +55,10 @@ function resolveStatus(row) {
 const filteredTransactions = computed(() => {
   const role = auth.actorRole
   return txStore.transactions.filter((tx) => {
-    if (role === 'Sales') {
-      return tx.workflowStage === WORKFLOW_STAGES.SALES ||
-        (tx.workflowStage === WORKFLOW_STAGES.PARALLEL && tx.pendingApprovals.includes('sales')) ||
-        tx.approvalHistory?.some((h) => h.role === 'Sales')
+    if (isMarketingSalesRole(role)) {
+      return tx.workflowStage === WORKFLOW_STAGES.MARKETING_SALES ||
+        (tx.workflowStage === WORKFLOW_STAGES.PARALLEL && tx.pendingApprovals.includes(APPROVER_KEYS.MARKETING_SALES)) ||
+        tx.approvalHistory?.some((h) => isMarketingSalesRole(h.role))
     }
     if (role === 'SSU') {
       return [
@@ -71,10 +74,10 @@ const filteredTransactions = computed(() => {
       return tx.workflowStage === WORKFLOW_STAGES.TAX ||
         tx.approvalHistory?.some((h) => h.role === 'Tax')
     }
-    if (role === 'Banking') {
-      return tx.workflowStage === WORKFLOW_STAGES.BANKING ||
+    if (isTreasuryRole(role)) {
+      return tx.workflowStage === WORKFLOW_STAGES.TREASURY ||
         tx.workflowStage === WORKFLOW_STAGES.COMPLETED ||
-        tx.approvalHistory?.some((h) => h.role === 'Banking')
+        tx.approvalHistory?.some((h) => isTreasuryRole(h.role))
     }
     return true
   })

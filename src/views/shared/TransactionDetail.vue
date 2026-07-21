@@ -78,13 +78,13 @@
         </div>
       </section>
 
-      <section v-if="transaction.bankingAttachment || transaction.clearingIncomingStatus" class="detail-section">
-        <h3>Banking Data</h3>
+      <section v-if="transaction.treasuryAttachment || transaction.clearingIncomingStatus" class="detail-section">
+        <h3>Treasury Data</h3>
         <div class="field-grid">
           <div class="field-item">
-            <label>Banking Attachment</label>
-            <span :class="{ 'file-attached': transaction.bankingAttachment }">
-              {{ transaction.bankingAttachment || 'Not uploaded' }}
+            <label>Treasury Attachment</label>
+            <span :class="{ 'file-attached': transaction.treasuryAttachment }">
+              {{ transaction.treasuryAttachment || 'Not uploaded' }}
             </span>
           </div>
           <div class="field-item">
@@ -119,7 +119,7 @@
     <ApprovalModal
       :show="showModal"
       :title="`Approval - ${transaction.salesOrder}`"
-      :show-correction="auth.actorRole === 'Banking'"
+      :show-correction="isTreasuryRole(auth.actorRole)"
       @close="showModal = false"
       @submit="handleApproval"
     />
@@ -144,6 +144,8 @@ import {
   getStageLabel,
   isSSUReadOnlyStage,
   WORKFLOW_STAGES,
+  isMarketingSalesRole,
+  isTreasuryRole,
 } from '../../utils/workflow'
 import { toastSuccess, toastError, toastMessages } from '../../utils/toast'
 
@@ -166,11 +168,11 @@ const showApprovalButton = computed(() => {
   if (!canRoleActOnTransaction(role, transaction.value)) return false
 
   // Form-based stages: approval must be done via the Edit form Submit action
-  if (role === 'Tax' || role === 'Banking') return false
+  if (role === 'Tax' || isTreasuryRole(role)) return false
   if (role === 'SSU' && transaction.value.workflowStage === WORKFLOW_STAGES.SSU1) return false
 
   if (role === 'SSU' && isSSUReadOnlyStage(transaction.value)) return true
-  if (role === 'Sales') return true
+  if (isMarketingSalesRole(role)) return true
   return false
 })
 
@@ -180,7 +182,7 @@ const isVerifyAction = computed(() =>
 
 const actionButtonLabel = computed(() => {
   if (isVerifyAction.value) return 'Verify'
-  if (auth.actorRole === 'Sales') return 'Approve'
+  if (isMarketingSalesRole(auth.actorRole)) return 'Approve'
   return 'Approval'
 })
 

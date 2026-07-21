@@ -1,6 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
-import { canViewerAccessRoute, getDefaultRouteForUser } from '../utils/workflow'
+import { canViewerAccessRoute, getDefaultRouteForUser, APPROVAL_ACTOR_ROLES } from '../utils/workflow'
 
 const routes = [
   {
@@ -57,7 +57,7 @@ const routes = [
         path: 'my-approval',
         name: 'MyApproval',
         component: () => import('../views/shared/MyApproval.vue'),
-        meta: { actorRoles: ['Sales', 'SSU', 'Tax', 'Banking'], allowViewer: true },
+        meta: { actorRoles: APPROVAL_ACTOR_ROLES, allowViewer: true },
       },
       {
         path: 'transaction/:id',

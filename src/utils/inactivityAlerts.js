@@ -4,15 +4,25 @@ import { WORKFLOW_DEPARTMENTS, getCurrentTeam } from './workflow'
 export const INACTIVITY_THRESHOLD_MS = 2 * 24 * 60 * 60 * 1000
 
 /**
- * Departments currently waiting on a transaction (handles "Sales & SSU").
+ * Departments currently waiting on a transaction.
+ * Matches known department names (including multi-word "Marketing & Sales")
+ * instead of naively splitting on "&".
  */
 export function getWaitingDepartments(transaction) {
   const team = getCurrentTeam(transaction)
   if (!team) return []
-  return team
-    .split(/\s*&\s*/)
-    .map((d) => d.trim())
-    .filter((d) => WORKFLOW_DEPARTMENTS.includes(d))
+
+  const matched = []
+  let remaining = team
+  // Prefer longer names first so "Marketing & Sales" is not split into Marketing / Sales
+  const departmentsByLength = [...WORKFLOW_DEPARTMENTS].sort((a, b) => b.length - a.length)
+  for (const dept of departmentsByLength) {
+    if (remaining.includes(dept)) {
+      matched.push(dept)
+      remaining = remaining.split(dept).join(' ')
+    }
+  }
+  return matched
 }
 
 /**

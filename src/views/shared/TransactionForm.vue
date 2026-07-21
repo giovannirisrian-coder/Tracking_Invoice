@@ -35,7 +35,7 @@
             Verify
           </button>
         </template>
-        <template v-else-if="showBankingApprovalOnly">
+        <template v-else-if="showTreasuryApprovalOnly">
           <button type="button" class="btn btn-primary" @click="showModal = true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <rect width="8" height="4" x="8" y="2" rx="1" ry="1"/>
@@ -148,14 +148,14 @@
         />
       </section>
 
-      <!-- Banking Inputs -->
-      <section v-if="showBankingSection" class="form-section">
-        <h3>Banking Inputs</h3>
+      <!-- Treasury Inputs -->
+      <section v-if="showTreasurySection" class="form-section">
+        <h3>Treasury Inputs</h3>
         <div class="form-grid">
           <FileUpload
-            v-model="form.bankingAttachment"
-            label="Banking Attachment"
-            :disabled="!canEditBanking"
+            v-model="form.treasuryAttachment"
+            label="Treasury Attachment"
+            :disabled="!canEditTreasury"
           />
           <div class="form-field">
             <label>Clearing Incoming Status</label>
@@ -173,7 +173,7 @@
     <ApprovalModal
       :show="showModal"
       :title="`Approval - ${transaction.salesOrder}`"
-      :show-correction="auth.actorRole === 'Banking'"
+      :show-correction="isTreasuryRole(auth.actorRole)"
       @close="showModal = false"
       @submit="handleApproval"
     />
@@ -201,6 +201,8 @@ import {
   getSSUSubStage,
   WORKFLOW_STAGES,
   STATUSES,
+  isMarketingSalesRole,
+  isTreasuryRole,
 } from '../../utils/workflow'
 import { toastSuccess, toastError, toastMessages } from '../../utils/toast'
 
@@ -244,7 +246,7 @@ const canEditSSU1 = computed(() => {
   return transaction.value?.workflowStage === WORKFLOW_STAGES.SSU1
 })
 const canEditTax = computed(() => !auth.isViewer && role.value === 'Tax' && transaction.value?.workflowStage === WORKFLOW_STAGES.TAX)
-const canEditBanking = computed(() => !auth.isViewer && role.value === 'Banking' && transaction.value?.workflowStage === WORKFLOW_STAGES.BANKING)
+const canEditTreasury = computed(() => !auth.isViewer && isTreasuryRole(role.value) && transaction.value?.workflowStage === WORKFLOW_STAGES.TREASURY)
 
 const isSSUReadOnly = computed(() => role.value === 'SSU' && isSSUReadOnlyStage(transaction.value))
 const ssuSubStage = computed(() => getSSUSubStage(transaction.value))
@@ -252,13 +254,13 @@ const ssuSubStage = computed(() => getSSUSubStage(transaction.value))
 const showMSCSSection = computed(() => isMSCS.value || true)
 const showSSU1Section = computed(() =>
   canEditSSU1.value || isSSUReadOnly.value || role.value === 'SSU' ||
-  [WORKFLOW_STAGES.SSU1, WORKFLOW_STAGES.TAX, WORKFLOW_STAGES.SSU2, WORKFLOW_STAGES.BANKING, WORKFLOW_STAGES.COMPLETED].includes(transaction.value?.workflowStage)
+  [WORKFLOW_STAGES.SSU1, WORKFLOW_STAGES.TAX, WORKFLOW_STAGES.SSU2, WORKFLOW_STAGES.TREASURY, WORKFLOW_STAGES.COMPLETED].includes(transaction.value?.workflowStage)
 )
 const showTaxSection = computed(() =>
-  canEditTax.value || [WORKFLOW_STAGES.TAX, WORKFLOW_STAGES.SSU2, WORKFLOW_STAGES.BANKING, WORKFLOW_STAGES.COMPLETED].includes(transaction.value?.workflowStage)
+  canEditTax.value || [WORKFLOW_STAGES.TAX, WORKFLOW_STAGES.SSU2, WORKFLOW_STAGES.TREASURY, WORKFLOW_STAGES.COMPLETED].includes(transaction.value?.workflowStage)
 )
-const showBankingSection = computed(() =>
-  canEditBanking.value || [WORKFLOW_STAGES.BANKING, WORKFLOW_STAGES.COMPLETED].includes(transaction.value?.workflowStage)
+const showTreasurySection = computed(() =>
+  canEditTreasury.value || [WORKFLOW_STAGES.TREASURY, WORKFLOW_STAGES.COMPLETED].includes(transaction.value?.workflowStage)
 )
 
 const showApprovalActions = computed(() => {
@@ -266,7 +268,7 @@ const showApprovalActions = computed(() => {
   if (role.value === 'SSU' && isSSUReadOnlyStage(transaction.value)) {
     return canRoleActOnTransaction('SSU', transaction.value)
   }
-  if (role.value === 'Sales') return canRoleActOnTransaction('Sales', transaction.value)
+  if (isMarketingSalesRole(role.value)) return canRoleActOnTransaction(role.value, transaction.value)
   return false
 })
 
@@ -288,21 +290,21 @@ const showSubmitOnly = computed(() => {
   return role.value === 'SSU' && transaction.value?.workflowStage === WORKFLOW_STAGES.SSU1
 })
 
-const showBankingApprovalOnly = computed(() =>
-  isNeedApprovalTurn.value && canEditBanking.value
+const showTreasuryApprovalOnly = computed(() =>
+  isNeedApprovalTurn.value && canEditTreasury.value
 )
 
 const showFormSubmit = computed(() =>
-  (canEditSSU1.value || canEditTax.value || canEditBanking.value) &&
+  (canEditSSU1.value || canEditTax.value || canEditTreasury.value) &&
   !showSubmitOnly.value &&
-  !showBankingApprovalOnly.value
+  !showTreasuryApprovalOnly.value
 )
 
 const hasFormActions = computed(() =>
   !auth.isViewer && (
     isMSCS.value ||
     showApprovalActions.value ||
-    showBankingApprovalOnly.value ||
+    showTreasuryApprovalOnly.value ||
     showSubmitOnly.value ||
     showFormSubmit.value
   )
@@ -351,7 +353,7 @@ function getFormData() {
     transactionType: deriveTransactionType(form.value.countryCode),
     invoiceValue: form.value.invoiceValue,
     requestToTax: form.value.requestToTax,
-    bankingAttachment: form.value.bankingAttachment,
+    treasuryAttachment: form.value.treasuryAttachment,
   }
 }
 
@@ -417,7 +419,7 @@ function handleApproval({ decision, comment, correction }) {
     toastError(toastMessages.submitFailed)
     return
   }
-  if (canEditTax.value || canEditBanking.value || canEditSSU1.value) {
+  if (canEditTax.value || canEditTreasury.value || canEditSSU1.value) {
     txStore.updateTransaction(transaction.value.id, getFormData())
   }
   const result = txStore.processApproval(transaction.value.id, {
@@ -437,7 +439,7 @@ function handleApproval({ decision, comment, correction }) {
     toastSuccess(
       isSSUReadOnly.value ? toastMessages.verificationComplete : toastMessages.transactionApproved
     )
-  } else if (showBankingApprovalOnly.value) {
+  } else if (showTreasuryApprovalOnly.value) {
     toastSuccess(toastMessages.transactionApproved)
   } else {
     toastSuccess(toastMessages.transactionSubmitted)

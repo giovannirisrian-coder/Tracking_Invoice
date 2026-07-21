@@ -1,13 +1,17 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { mockUsers } from '../data/mockData'
-import { USER_STATUS } from '../utils/workflow'
+import { USER_STATUS, normalizeDepartment } from '../utils/workflow'
 
 const STORAGE_KEY = 'tracking-invoice-users'
 
 function normalizeUser(user) {
+  const department = user.role === 'Super Admin'
+    ? ''
+    : normalizeDepartment(user.department || '')
   return {
     ...user,
+    department,
     createdBy: user.createdBy || 'System Administrator',
     updatedBy: user.updatedBy || '',
     updatedAt: user.updatedAt || null,
@@ -20,7 +24,14 @@ function loadUsers() {
   try {
     const savedUsers = JSON.parse(localStorage.getItem(STORAGE_KEY))
     const source = Array.isArray(savedUsers) ? savedUsers : mockUsers
-    return source.map(normalizeUser)
+    const normalized = source.map(normalizeUser)
+    const needsMigration = source.some(
+      (user, index) => user.department !== normalized[index].department
+    )
+    if (needsMigration) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized))
+    }
+    return normalized
   } catch {
     return mockUsers.map(normalizeUser)
   }

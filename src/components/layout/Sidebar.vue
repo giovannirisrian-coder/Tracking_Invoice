@@ -52,6 +52,7 @@ import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../../stores/auth'
 import { toastSuccess, toastMessages } from '../../utils/toast'
+import { APPROVAL_ACTOR_ROLES } from '../../utils/workflow'
 
 const auth = useAuthStore()
 const router = useRouter()
@@ -102,7 +103,7 @@ const menuItems = computed(() => {
       icon: myRequestIcon,
     })
   }
-  if (['Sales', 'SSU', 'Tax', 'Banking'].includes(actor)) {
+  if (APPROVAL_ACTOR_ROLES.includes(actor)) {
     items.push({
       path: '/my-approval',
       label: 'My Approval',
