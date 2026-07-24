@@ -97,17 +97,6 @@
         <h3>SSU I Inputs</h3>
         <div class="form-grid">
           <div class="form-field">
-            <label>Readiness Status</label>
-            <select v-model="form.readinessStatus" class="form-input" :disabled="!canEditSSU1">
-              <option value="Not Ready">Not Ready</option>
-              <option value="Ready">Ready</option>
-            </select>
-          </div>
-          <div class="form-field">
-            <label>Bottleneck</label>
-            <input v-model="form.bottleneck" class="form-input" :disabled="!canEditSSU1" />
-          </div>
-          <div class="form-field">
             <label>Invoice Number</label>
             <input v-model="form.invoiceNumber" class="form-input" :disabled="!canEditSSU1" />
           </div>
@@ -345,8 +334,6 @@ function formatSapField(key) {
 function getFormData() {
   return {
     files: { ...form.value.files },
-    readinessStatus: form.value.readinessStatus,
-    bottleneck: form.value.bottleneck,
     invoiceNumber: form.value.invoiceNumber,
     invoiceDate: form.value.invoiceDate,
     currency: form.value.currency,

@@ -54,7 +54,7 @@
               <dd>48 hours</dd>
             </div>
           </dl>
-          <p>Please follow up with the responsible PIC to clear the bottleneck.</p>
+          <p>Please follow up with the responsible PIC to resolve the pending items.</p>
           <a class="cta-link" :href="pendingHref">
             View Pending Transactions
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">

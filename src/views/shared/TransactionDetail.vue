@@ -211,8 +211,6 @@ const fileFields = [
 ]
 
 const ssu1Fields = [
-  { key: 'readinessStatus', label: 'Readiness Status' },
-  { key: 'bottleneck', label: 'Bottleneck' },
   { key: 'invoiceNumber', label: 'Invoice Number' },
   { key: 'invoiceDate', label: 'Invoice Date' },
   { key: 'currency', label: 'Currency' },

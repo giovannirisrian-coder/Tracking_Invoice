@@ -135,7 +135,6 @@ const defaultColumns = [
   { key: 'processOrder', label: 'Process Order' },
   { key: 'deliveryNumber', label: 'Delivery Number' },
   { key: 'transportOrder', label: 'Transport Order' },
-  { key: 'readinessStatus', label: 'Readiness Status' },
   { key: 'invoiceNumber', label: 'Invoice Number' },
   { key: 'transactionType', label: 'Transaction Type' },
   { key: 'status', label: 'Status' },

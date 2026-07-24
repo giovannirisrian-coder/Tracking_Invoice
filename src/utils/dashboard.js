@@ -235,7 +235,6 @@ function getWatchlistPriority(tx, today = new Date()) {
   if (tx.status === STATUSES.NEED_REVIEW) score += 80
   if (tx.status === STATUSES.ON_APPROVAL) score += 40
   if (tx.workflowStage === WORKFLOW_STAGES.TREASURY) score += 30
-  if (tx.readinessStatus === 'Not Ready') score += 20
   return score
 }
 
