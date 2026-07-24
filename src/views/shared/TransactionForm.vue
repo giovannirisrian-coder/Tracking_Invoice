@@ -190,7 +190,7 @@ import {
   getSSUSubStage,
   WORKFLOW_STAGES,
   STATUSES,
-  isMarketingSalesRole,
+  isSalesRole,
   isTreasuryRole,
 } from '../../utils/workflow'
 import { toastSuccess, toastError, toastMessages } from '../../utils/toast'
@@ -257,7 +257,7 @@ const showApprovalActions = computed(() => {
   if (role.value === 'SSU' && isSSUReadOnlyStage(transaction.value)) {
     return canRoleActOnTransaction('SSU', transaction.value)
   }
-  if (isMarketingSalesRole(role.value)) return canRoleActOnTransaction(role.value, transaction.value)
+  if (isSalesRole(role.value)) return canRoleActOnTransaction(role.value, transaction.value)
   return false
 })
 

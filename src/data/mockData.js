@@ -86,7 +86,7 @@ export const mockUsers = [
     name: 'Budi Santoso',
     email: 'budi.santoso@company.com',
     role: 'Admin',
-    department: 'Marketing & Sales',
+    department: 'Sales',
     employeeId: 'EMP-022',
     viewDashboard: true,
     exportDashboard: true,
@@ -161,7 +161,7 @@ export const mockUsers = [
     name: 'Hendra Kusuma',
     email: 'hendra.kusuma@company.com',
     role: 'Admin',
-    department: 'Marketing & Sales',
+    department: 'Sales',
     employeeId: 'EMP-027',
     viewDashboard: false,
     exportDashboard: false,
@@ -251,7 +251,7 @@ export const mockUsers = [
     name: 'Agus Setiawan',
     email: 'agus.setiawan@company.com',
     role: 'Admin',
-    department: 'Marketing & Sales',
+    department: 'Sales',
     employeeId: 'EMP-029',
     viewDashboard: true,
     exportDashboard: false,
@@ -266,7 +266,7 @@ export const mockUsers = [
     name: 'Nadia Putri',
     email: 'nadia.putri@company.com',
     role: 'Viewer',
-    department: 'Marketing & Sales',
+    department: 'Sales',
     employeeId: 'EMP-071',
     viewDashboard: true,
     exportDashboard: false,
@@ -296,7 +296,7 @@ export const mockUsers = [
     name: 'Lina Marlina',
     email: 'lina.marlina@company.com',
     role: 'Viewer',
-    department: 'Marketing & Sales',
+    department: 'Sales',
     employeeId: 'EMP-072',
     viewDashboard: false,
     exportDashboard: false,
@@ -410,7 +410,7 @@ export const mockTransactions = [
     pendingApprovals: ['ssu0'],
     approvalHistory: [
       { role: 'MSCS', action: 'Submitted', comment: 'Export transaction submitted for parallel approval', date: '2025-06-13', userName: 'Gita Permata' },
-      { role: 'Marketing & Sales', action: 'Approve', comment: 'Export sales order verified', date: '2025-06-14', userName: 'Budi Santoso' },
+      { role: 'Sales', action: 'Approve', comment: 'Export sales order verified', date: '2025-06-14', userName: 'Budi Santoso' },
     ],
   }),
   createTransaction({
@@ -444,7 +444,7 @@ export const mockTransactions = [
     pendingApprovals: [],
     approvalHistory: [
       { role: 'MSCS', action: 'Submitted', comment: 'Export shipment to Japan', date: '2025-06-16', userName: 'Siti Rahayu' },
-      { role: 'Marketing & Sales', action: 'Approve', comment: 'Sales order verified against export contract', date: '2025-06-16', userName: 'Budi Santoso' },
+      { role: 'Sales', action: 'Approve', comment: 'Sales order verified against export contract', date: '2025-06-16', userName: 'Budi Santoso' },
       { role: 'SSU', action: 'Approve', subStage: 'SSU 0', comment: 'Shipping documents validated', date: '2025-06-17', userName: 'Dewi Lestari' },
     ],
   }),
@@ -548,7 +548,7 @@ export const mockTransactions = [
     workflowStage: WORKFLOW_STAGES.TREASURY,
     approvalHistory: [
       { role: 'MSCS', action: 'Submitted', comment: 'Export to South Korea', date: '2025-06-23', userName: 'Siti Rahayu' },
-      { role: 'Marketing & Sales', action: 'Approve', comment: 'Export sales order confirmed', date: '2025-06-23', userName: 'Hendra Kusuma' },
+      { role: 'Sales', action: 'Approve', comment: 'Export sales order confirmed', date: '2025-06-23', userName: 'Hendra Kusuma' },
       { role: 'SSU', action: 'Approve', subStage: 'SSU 0', comment: 'Export documentation complete', date: '2025-06-23', userName: 'Dewi Lestari' },
       { role: 'SSU', action: 'Approve', subStage: 'SSU I', comment: 'Commercial invoice verified — INV-2025-KR-0033', date: '2025-06-24', userName: 'Dewi Lestari' },
     ],
@@ -616,7 +616,7 @@ export const mockTransactions = [
     workflowStage: WORKFLOW_STAGES.COMPLETED,
     approvalHistory: [
       { role: 'MSCS', action: 'Submitted', comment: 'US export transaction', date: '2025-06-28', userName: 'Gita Permata' },
-      { role: 'Marketing & Sales', action: 'Approve', comment: 'Export contract validated', date: '2025-06-28', userName: 'Budi Santoso' },
+      { role: 'Sales', action: 'Approve', comment: 'Export contract validated', date: '2025-06-28', userName: 'Budi Santoso' },
       { role: 'SSU', action: 'Approve', subStage: 'SSU 0', comment: 'Bill of lading and shipping docs verified', date: '2025-06-28', userName: 'Dewi Lestari' },
       { role: 'SSU', action: 'Approve', subStage: 'SSU I', comment: 'Commercial invoice approved — INV-2025-US-0056', date: '2025-06-29', userName: 'Dewi Lestari' },
       { role: 'Treasury', action: 'Approve', comment: 'BTF approved — payment processing complete', date: '2025-06-29', userName: 'Fitri Handayani' },
@@ -730,7 +730,7 @@ export const mockTransactions = [
       { role: 'SSU', action: 'Approve', subStage: 'SSU II', comment: 'Read-only verification passed', date: '2025-07-07', userName: 'Dewi Lestari' },
     ],
   }),
-  // ── Export parallel — both Marketing & Sales & SSU 0 pending ──
+  // ── Export parallel — both Sales & SSU 0 pending ──
   createTransaction({
     id: 't14',
     salesOrder: 'SO-2025-00390',
@@ -756,12 +756,12 @@ export const mockTransactions = [
     currency: 'USD',
     status: STATUSES.ON_APPROVAL,
     workflowStage: WORKFLOW_STAGES.PARALLEL,
-    pendingApprovals: ['marketing_sales', 'ssu0'],
+    pendingApprovals: ['sales', 'ssu0'],
     approvalHistory: [
       { role: 'MSCS', action: 'Submitted', comment: 'Export to Malaysia — parallel approval required', date: '2025-07-08', userName: 'Gita Permata' },
     ],
   }),
-  // ── Export parallel — Marketing & Sales only pending (SSU 0 approved) ──
+  // ── Export parallel — Sales only pending (SSU 0 approved) ──
   createTransaction({
     id: 't15',
     salesOrder: 'SO-2025-00402',
@@ -787,7 +787,7 @@ export const mockTransactions = [
     currency: 'USD',
     status: STATUSES.ON_APPROVAL,
     workflowStage: WORKFLOW_STAGES.PARALLEL,
-    pendingApprovals: ['marketing_sales'],
+    pendingApprovals: ['sales'],
     approvalHistory: [
       { role: 'MSCS', action: 'Submitted', comment: 'Export shipment to Thailand', date: '2025-07-10', userName: 'Siti Rahayu' },
       { role: 'SSU', action: 'Approve', subStage: 'SSU 0', comment: 'Shipping documents validated', date: '2025-07-11', userName: 'Dewi Lestari' },
@@ -824,7 +824,7 @@ export const mockTransactions = [
     workflowStage: WORKFLOW_STAGES.SSU1,
     approvalHistory: [
       { role: 'MSCS', action: 'Submitted', comment: 'Vietnam export — LC attached', date: '2025-07-13', userName: 'Gita Permata' },
-      { role: 'Marketing & Sales', action: 'Approve', comment: '', date: '2025-07-13', userName: 'Budi Santoso' },
+      { role: 'Sales', action: 'Approve', comment: '', date: '2025-07-13', userName: 'Budi Santoso' },
       { role: 'SSU', action: 'Approve', subStage: 'SSU 0', comment: 'Bill of lading verified', date: '2025-07-14', userName: 'Dewi Lestari' },
     ],
   }),
@@ -860,12 +860,12 @@ export const mockTransactions = [
     workflowStage: WORKFLOW_STAGES.TREASURY,
     approvalHistory: [
       { role: 'MSCS', action: 'Submitted', comment: 'NZ export — direct to treasury path', date: '2025-07-16', userName: 'Siti Rahayu' },
-      { role: 'Marketing & Sales', action: 'Approve', comment: 'Export contract validated against SO', date: '2025-07-16', userName: 'Hendra Kusuma' },
+      { role: 'Sales', action: 'Approve', comment: 'Export contract validated against SO', date: '2025-07-16', userName: 'Hendra Kusuma' },
       { role: 'SSU', action: 'Approve', subStage: 'SSU 0', comment: 'Export documentation complete', date: '2025-07-16', userName: 'Dewi Lestari' },
       { role: 'SSU', action: 'Approve', subStage: 'SSU I', comment: 'Commercial invoice approved — INV-2025-NZ-0008', date: '2025-07-17', userName: 'Dewi Lestari' },
     ],
   }),
-  // ── Rejected → MSCS (returned from Marketing & Sales) ──
+  // ── Rejected → MSCS (returned from Sales) ──
   createTransaction({
     id: 't18',
     salesOrder: 'SO-2025-00440',
@@ -893,7 +893,7 @@ export const mockTransactions = [
     returnPath: RETURN_PATHS.INITIAL,
     approvalHistory: [
       { role: 'MSCS', action: 'Submitted', comment: 'Australia export submission', date: '2025-07-17', userName: 'Gita Permata' },
-      { role: 'Marketing & Sales', action: 'Reject', comment: 'Sales order value mismatch — please verify calculation sheet', date: '2025-07-18', userName: 'Budi Santoso' },
+      { role: 'Sales', action: 'Reject', comment: 'Sales order value mismatch — please verify calculation sheet', date: '2025-07-18', userName: 'Budi Santoso' },
     ],
   }),
   // ── Rejected → MSCS (returned from SSU II) ──
@@ -1011,7 +1011,7 @@ export const mockTransactions = [
     returnPath: RETURN_PATHS.SSU1_STANDARD,
     approvalHistory: [
       { role: 'MSCS', action: 'Submitted', comment: 'France export transaction', date: '2025-07-25', userName: 'Siti Rahayu' },
-      { role: 'Marketing & Sales', action: 'Approve', comment: 'Export sales order confirmed', date: '2025-07-25', userName: 'Hendra Kusuma' },
+      { role: 'Sales', action: 'Approve', comment: 'Export sales order confirmed', date: '2025-07-25', userName: 'Hendra Kusuma' },
       { role: 'SSU', action: 'Approve', subStage: 'SSU 0', comment: 'Shipping docs verified', date: '2025-07-26', userName: 'Dewi Lestari' },
       { role: 'SSU', action: 'Approve', subStage: 'SSU I', comment: 'Commercial invoice issued — INV-2025-FR-0034', date: '2025-07-27', userName: 'Dewi Lestari' },
       { role: 'Treasury', action: 'Reject', comment: 'Commercial invoice currency mismatch — please correct invoice details', correction: 'Commercial Invoice', date: '2025-07-27', userName: 'Fitri Handayani' },
@@ -1201,7 +1201,7 @@ export const mockTransactions = [
     workflowStage: WORKFLOW_STAGES.COMPLETED,
     approvalHistory: [
       { role: 'MSCS', action: 'Submitted', comment: 'Australia mining export', date: '2025-08-10', userName: 'Gita Permata' },
-      { role: 'Marketing & Sales', action: 'Approve', comment: 'Contract value matches SO', date: '2025-08-10', userName: 'Budi Santoso' },
+      { role: 'Sales', action: 'Approve', comment: 'Contract value matches SO', date: '2025-08-10', userName: 'Budi Santoso' },
       { role: 'SSU', action: 'Approve', subStage: 'SSU 0', comment: 'Export docs verified', date: '2025-08-10', userName: 'Dewi Lestari' },
       { role: 'SSU', action: 'Approve', subStage: 'SSU I', comment: 'Commercial invoice approved', date: '2025-08-11', userName: 'Dewi Lestari' },
       { role: 'Treasury', action: 'Approve', comment: 'Payment cleared — BTF approved', date: '2025-08-11', userName: 'Fitri Handayani' },
@@ -1283,7 +1283,7 @@ export const mockTransactions = [
     workflowStage: WORKFLOW_STAGES.COMPLETED,
     approvalHistory: [
       { role: 'MSCS', action: 'Submitted', comment: 'Germany chemical export', date: '2025-08-16', userName: 'Siti Rahayu' },
-      { role: 'Marketing & Sales', action: 'Approve', comment: 'Export order validated', date: '2025-08-16', userName: 'Hendra Kusuma' },
+      { role: 'Sales', action: 'Approve', comment: 'Export order validated', date: '2025-08-16', userName: 'Hendra Kusuma' },
       { role: 'SSU', action: 'Approve', subStage: 'SSU 0', comment: 'Shipping documentation complete', date: '2025-08-16', userName: 'Dewi Lestari' },
       { role: 'SSU', action: 'Approve', subStage: 'SSU I', comment: 'Invoice approved — INV-2025-DE-0022', date: '2025-08-17', userName: 'Dewi Lestari' },
       { role: 'Treasury', action: 'Approve', comment: 'BTF approved — funds received', date: '2025-08-17', userName: 'Fitri Handayani' },

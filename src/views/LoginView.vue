@@ -141,7 +141,7 @@
                 <svg v-else-if="persona.iconKey === 'mscs'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/>
                 </svg>
-                <svg v-else-if="persona.iconKey === 'marketing-sales'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <svg v-else-if="persona.iconKey === 'sales'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/>
                 </svg>
                 <svg v-else-if="persona.iconKey === 'ssu'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -252,7 +252,7 @@ const currentYear = new Date().getFullYear()
 const loginPersonas = [
   { id: 'super-admin', label: 'Super Admin', description: 'User management', iconKey: 'super-admin', match: (u) => u.role === 'Super Admin' && u.status === 'Active' },
   { id: 'mscs', label: 'MSCS', description: 'Request & submission', iconKey: 'mscs', match: (u) => u.department === 'MSCS' && u.role !== 'Super Admin' && u.status === 'Active' },
-  { id: 'marketing-sales', label: 'Marketing & Sales', description: 'Export approvals', iconKey: 'marketing-sales', match: (u) => (u.department === 'Marketing & Sales' || u.department === 'Sales') && u.status === 'Active' },
+  { id: 'sales', label: 'Sales', description: 'Export approvals', iconKey: 'sales', match: (u) => u.department === 'Sales' && u.status === 'Active' },
   { id: 'ssu', label: 'SSU', description: 'Document verification', iconKey: 'ssu', match: (u) => u.department === 'SSU' && u.status === 'Active' },
   { id: 'tax', label: 'Tax', description: 'Tax compliance review', iconKey: 'tax', match: (u) => u.department === 'Tax' && u.status === 'Active' },
   { id: 'treasury', label: 'Treasury', description: 'Payment processing', iconKey: 'treasury', match: (u) => (u.department === 'Treasury' || u.department === 'Banking') && u.status === 'Active' },
@@ -821,14 +821,14 @@ function handleForgotPassword() {
 
 .role-icon--super-admin { color: #7c3aed; }
 .role-icon--mscs { color: #0891b2; }
-.role-icon--marketing-sales { color: #059669; }
+.role-icon--sales { color: #059669; }
 .role-icon--ssu { color: #d97706; }
 .role-icon--tax { color: #dc2626; }
 .role-icon--treasury { color: #2563eb; }
 
 .role-card.active .role-icon--super-admin,
 .role-card.active .role-icon--mscs,
-.role-card.active .role-icon--marketing-sales,
+.role-card.active .role-icon--sales,
 .role-card.active .role-icon--ssu,
 .role-card.active .role-icon--tax,
 .role-card.active .role-icon--treasury {

@@ -72,7 +72,7 @@ export const useUsersStore = defineStore('users', () => {
       name: userData.name,
       email: userData.email,
       role: userData.role,
-      department: userData.role === 'Super Admin' ? '' : (userData.department || ''),
+      department: userData.role === 'Super Admin' ? '' : normalizeDepartment(userData.department || ''),
       employeeId: userData.employeeId || '',
       viewDashboard,
       exportDashboard: viewDashboard && !!userData.exportDashboard,
@@ -105,6 +105,8 @@ export const useUsersStore = defineStore('users', () => {
     }
     if (next.role === 'Super Admin') {
       next.department = ''
+    } else if (next.department) {
+      next.department = normalizeDepartment(next.department)
     }
     if (next.viewDashboard === false) {
       next.exportDashboard = false

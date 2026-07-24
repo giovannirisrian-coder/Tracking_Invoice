@@ -3,17 +3,17 @@ import {
   WORKFLOW_STAGES,
   getStageLabel,
   getMyApprovalDisplayStatus,
-  DEPT_MARKETING_SALES,
+  DEPT_SALES,
   DEPT_TREASURY,
   APPROVER_KEYS,
-  isMarketingSalesRole,
+  isSalesRole,
   isTreasuryRole,
 } from './workflow'
 import { parseNumber } from './formatters'
 
 const PIPELINE_STAGES = [
   { key: 'mscs', label: 'MSCS', color: '#3b82f6' },
-  { key: 'marketing_sales_ssu0', label: `${DEPT_MARKETING_SALES}/SSU 0`, color: '#6366f1' },
+  { key: 'sales_ssu0', label: `${DEPT_SALES}/SSU 0`, color: '#6366f1' },
   { key: 'ssu1', label: 'SSU I', color: '#8b5cf6' },
   { key: 'tax', label: 'Tax Team', color: '#a855f7' },
   { key: 'ssu2', label: 'SSU II', color: '#d946ef' },
@@ -45,8 +45,8 @@ const STATUS_CHART_COLORS = {
 }
 
 const HANDOFF_DEFS = [
-  { key: 'mscs_to_marketing_sales_ssu0', label: `MSCS → ${DEPT_MARKETING_SALES}/SSU 0`, from: 'mscs', to: 'marketing_sales_ssu0' },
-  { key: 'marketing_sales_ssu0_to_ssu1', label: `${DEPT_MARKETING_SALES}/SSU 0 → SSU I`, from: 'marketing_sales_ssu0', to: 'ssu1' },
+  { key: 'mscs_to_sales_ssu0', label: `MSCS → ${DEPT_SALES}/SSU 0`, from: 'mscs', to: 'sales_ssu0' },
+  { key: 'sales_ssu0_to_ssu1', label: `${DEPT_SALES}/SSU 0 → SSU I`, from: 'sales_ssu0', to: 'ssu1' },
   { key: 'ssu1_to_tax', label: 'SSU I → Tax Team', from: 'ssu1', to: 'tax' },
   { key: 'tax_to_ssu2', label: 'Tax Team → SSU II', from: 'tax', to: 'ssu2' },
   { key: 'ssu2_to_treasury', label: `SSU II → ${DEPT_TREASURY}`, from: 'ssu2', to: 'treasury' },
@@ -160,16 +160,16 @@ export function getAgingBucket(tx, today = new Date()) {
 export function getCurrentPIC(tx) {
   const stage = tx.workflowStage
   if (stage === WORKFLOW_STAGES.MSCS) return 'MSCS'
-  if (stage === WORKFLOW_STAGES.MARKETING_SALES) return DEPT_MARKETING_SALES
+  if (stage === WORKFLOW_STAGES.SALES) return DEPT_SALES
   if (stage === WORKFLOW_STAGES.SSU0) return 'SSU 0'
   if (stage === WORKFLOW_STAGES.PARALLEL) {
     const pending = tx.pendingApprovals || []
-    if (pending.includes(APPROVER_KEYS.MARKETING_SALES) && pending.includes(APPROVER_KEYS.SSU0)) {
-      return `${DEPT_MARKETING_SALES} & SSU 0`
+    if (pending.includes(APPROVER_KEYS.SALES) && pending.includes(APPROVER_KEYS.SSU0)) {
+      return `${DEPT_SALES} & SSU 0`
     }
-    if (pending.includes(APPROVER_KEYS.MARKETING_SALES)) return DEPT_MARKETING_SALES
+    if (pending.includes(APPROVER_KEYS.SALES)) return DEPT_SALES
     if (pending.includes(APPROVER_KEYS.SSU0)) return 'SSU 0'
-    return `${DEPT_MARKETING_SALES} & SSU 0`
+    return `${DEPT_SALES} & SSU 0`
   }
   if (stage === WORKFLOW_STAGES.SSU1) return 'SSU I'
   if (stage === WORKFLOW_STAGES.TAX) return 'Tax Team'
@@ -182,8 +182,8 @@ export function getCurrentPIC(tx) {
 export function normalizePipelineStage(tx) {
   const stage = tx.workflowStage
   if (stage === WORKFLOW_STAGES.MSCS) return 'mscs'
-  if ([WORKFLOW_STAGES.MARKETING_SALES, WORKFLOW_STAGES.SSU0, WORKFLOW_STAGES.PARALLEL].includes(stage)) {
-    return 'marketing_sales_ssu0'
+  if ([WORKFLOW_STAGES.SALES, WORKFLOW_STAGES.SSU0, WORKFLOW_STAGES.PARALLEL].includes(stage)) {
+    return 'sales_ssu0'
   }
   if (stage === WORKFLOW_STAGES.SSU1) return 'ssu1'
   if (stage === WORKFLOW_STAGES.TAX) return 'tax'
@@ -241,12 +241,12 @@ function getWatchlistPriority(tx, today = new Date()) {
 function mapHistoryToNode(entry) {
   const { role, action, subStage } = entry
   if (role === 'MSCS') return 'mscs'
-  if (isMarketingSalesRole(role)) return 'marketing_sales_ssu0'
+  if (isSalesRole(role)) return 'sales_ssu0'
   if (role === 'SSU') {
-    if (subStage === 'SSU 0') return 'marketing_sales_ssu0'
+    if (subStage === 'SSU 0') return 'sales_ssu0'
     if (subStage === 'SSU I') return 'ssu1'
     if (subStage === 'SSU II') return 'ssu2'
-    return 'marketing_sales_ssu0'
+    return 'sales_ssu0'
   }
   if (role === 'Tax') return 'tax'
   if (isTreasuryRole(role)) {

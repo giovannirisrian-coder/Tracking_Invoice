@@ -144,7 +144,7 @@ import {
   getStageLabel,
   isSSUReadOnlyStage,
   WORKFLOW_STAGES,
-  isMarketingSalesRole,
+  isSalesRole,
   isTreasuryRole,
 } from '../../utils/workflow'
 import { toastSuccess, toastError, toastMessages } from '../../utils/toast'
@@ -172,7 +172,7 @@ const showApprovalButton = computed(() => {
   if (role === 'SSU' && transaction.value.workflowStage === WORKFLOW_STAGES.SSU1) return false
 
   if (role === 'SSU' && isSSUReadOnlyStage(transaction.value)) return true
-  if (isMarketingSalesRole(role)) return true
+  if (isSalesRole(role)) return true
   return false
 })
 
@@ -182,7 +182,7 @@ const isVerifyAction = computed(() =>
 
 const actionButtonLabel = computed(() => {
   if (isVerifyAction.value) return 'Verify'
-  if (isMarketingSalesRole(auth.actorRole)) return 'Approve'
+  if (isSalesRole(auth.actorRole)) return 'Approve'
   return 'Approval'
 })
 

@@ -3,7 +3,7 @@ import {
   STATUSES,
   isDomestic,
   getStageLabel,
-  DEPT_MARKETING_SALES,
+  DEPT_SALES,
   DEPT_TREASURY,
   APPROVER_KEYS,
 } from './workflow'
@@ -21,9 +21,7 @@ export const STEP_STATUS = {
 
 const ROLE_DISPLAY = {
   MSCS: 'MSCS Team',
-  [DEPT_MARKETING_SALES]: 'Marketing & Sales Division',
-  Sales: 'Marketing & Sales Division',
-  Marketing: 'Marketing & Sales Division',
+  [DEPT_SALES]: 'Sales Division',
   SSU: 'SSU Team',
   Tax: 'Tax Team',
   [DEPT_TREASURY]: 'Treasury Team',
@@ -31,11 +29,7 @@ const ROLE_DISPLAY = {
 }
 
 function getUserForRole(role) {
-  const dept = role === 'Sales' || role === 'Marketing'
-    ? DEPT_MARKETING_SALES
-    : role === 'Banking'
-      ? DEPT_TREASURY
-      : role
+  const dept = role === 'Banking' ? DEPT_TREASURY : role
   const user =
     mockUsers.find((u) => u.role === 'Admin' && u.department === dept && u.status === 'Active') ||
     mockUsers.find((u) => u.role === 'Admin' && u.department === dept) ||
@@ -81,12 +75,12 @@ function getPendingSteps(transaction) {
 
   if (stage === WORKFLOW_STAGES.PARALLEL) {
     const pending = transaction.pendingApprovals || []
-    if (pending.includes(APPROVER_KEYS.MARKETING_SALES)) {
+    if (pending.includes(APPROVER_KEYS.SALES)) {
       steps.push({
         status: STEP_STATUS.PENDING,
-        role: DEPT_MARKETING_SALES,
-        roleLabel: formatRoleDisplay(DEPT_MARKETING_SALES),
-        userName: getUserForRole(DEPT_MARKETING_SALES),
+        role: DEPT_SALES,
+        roleLabel: formatRoleDisplay(DEPT_SALES),
+        userName: getUserForRole(DEPT_SALES),
         timestamp: null,
         comment: null,
         state: 'current',
@@ -108,7 +102,7 @@ function getPendingSteps(transaction) {
 
   const stageMap = {
     [WORKFLOW_STAGES.SSU0]: { role: 'SSU', subStage: 'SSU 0' },
-    [WORKFLOW_STAGES.MARKETING_SALES]: { role: DEPT_MARKETING_SALES, subStage: null },
+    [WORKFLOW_STAGES.SALES]: { role: DEPT_SALES, subStage: null },
     [WORKFLOW_STAGES.SSU1]: { role: 'SSU', subStage: 'SSU I' },
     [WORKFLOW_STAGES.TAX]: { role: 'Tax', subStage: null },
     [WORKFLOW_STAGES.SSU2]: { role: 'SSU', subStage: 'SSU II' },
@@ -201,7 +195,7 @@ export const STEPPER_NODE_STATE = {
 const STEPPER_NODE_DEFS = {
   mscs: { label: 'MSCS Submission', icon: 'document' },
   ssu0: { label: 'SSU 0', icon: 'shield' },
-  parallel: { label: `${DEPT_MARKETING_SALES} & SSU 0`, icon: 'users' },
+  parallel: { label: `${DEPT_SALES} & SSU 0`, icon: 'users' },
   ssu1: { label: 'SSU I', icon: 'cog' },
   tax: { label: 'Tax Review', icon: 'calculator' },
   ssu2: { label: 'SSU II', icon: 'shield-check' },
@@ -237,7 +231,7 @@ export function getActiveStepperNodeId(transaction) {
   const stageToNode = {
     [WORKFLOW_STAGES.MSCS]: 'mscs',
     [WORKFLOW_STAGES.SSU0]: 'ssu0',
-    [WORKFLOW_STAGES.MARKETING_SALES]: domestic ? 'ssu0' : 'parallel',
+    [WORKFLOW_STAGES.SALES]: domestic ? 'ssu0' : 'parallel',
     [WORKFLOW_STAGES.PARALLEL]: domestic ? 'ssu0' : 'parallel',
     [WORKFLOW_STAGES.SSU1]: 'ssu1',
     [WORKFLOW_STAGES.TAX]: 'tax',

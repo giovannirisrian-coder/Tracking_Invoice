@@ -5,7 +5,7 @@ export const INACTIVITY_THRESHOLD_MS = 2 * 24 * 60 * 60 * 1000
 
 /**
  * Departments currently waiting on a transaction.
- * Matches known department names (including multi-word "Marketing & Sales")
+ * Matches known department names (e.g. "Sales & SSU 0")
  * instead of naively splitting on "&".
  */
 export function getWaitingDepartments(transaction) {
@@ -14,7 +14,7 @@ export function getWaitingDepartments(transaction) {
 
   const matched = []
   let remaining = team
-  // Prefer longer names first so "Marketing & Sales" is not split into Marketing / Sales
+  // Prefer longer names first so multi-word departments match before shorter substrings
   const departmentsByLength = [...WORKFLOW_DEPARTMENTS].sort((a, b) => b.length - a.length)
   for (const dept of departmentsByLength) {
     if (remaining.includes(dept)) {

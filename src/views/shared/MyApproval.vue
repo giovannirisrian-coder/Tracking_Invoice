@@ -21,7 +21,7 @@ import {
   STATUSES,
   WORKFLOW_STAGES,
   APPROVER_KEYS,
-  isMarketingSalesRole,
+  isSalesRole,
   isTreasuryRole,
 } from '../../utils/workflow'
 
@@ -55,10 +55,10 @@ function resolveStatus(row) {
 const filteredTransactions = computed(() => {
   const role = auth.actorRole
   return txStore.transactions.filter((tx) => {
-    if (isMarketingSalesRole(role)) {
-      return tx.workflowStage === WORKFLOW_STAGES.MARKETING_SALES ||
-        (tx.workflowStage === WORKFLOW_STAGES.PARALLEL && tx.pendingApprovals.includes(APPROVER_KEYS.MARKETING_SALES)) ||
-        tx.approvalHistory?.some((h) => isMarketingSalesRole(h.role))
+    if (isSalesRole(role)) {
+      return tx.workflowStage === WORKFLOW_STAGES.SALES ||
+        (tx.workflowStage === WORKFLOW_STAGES.PARALLEL && tx.pendingApprovals.includes(APPROVER_KEYS.SALES)) ||
+        tx.approvalHistory?.some((h) => isSalesRole(h.role))
     }
     if (role === 'SSU') {
       return [
