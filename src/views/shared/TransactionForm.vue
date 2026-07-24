@@ -92,37 +92,13 @@
         </div>
       </section>
 
-      <!-- SSU I Inputs -->
+      <!-- SSU Data (Read-only — populated from external system) -->
       <section v-if="showSSU1Section" class="form-section">
-        <h3>SSU I Inputs</h3>
+        <h3>SSU Data <span class="readonly-tag">Read-only</span></h3>
         <div class="form-grid">
-          <div class="form-field">
-            <label>Invoice Number</label>
-            <input v-model="form.invoiceNumber" class="form-input" :disabled="!canEditSSU1" />
-          </div>
-          <div class="form-field">
-            <label>Invoice Date</label>
-            <input v-model="form.invoiceDate" type="date" class="form-input" :disabled="!canEditSSU1" />
-          </div>
-          <div class="form-field">
-            <label>Currency</label>
-            <select v-model="form.currency" class="form-input" :disabled="!canEditSSU1">
-              <option value="IDR">IDR</option>
-              <option value="USD">USD</option>
-            </select>
-          </div>
-          <div class="form-field">
-            <label>Transaction Type</label>
-            <input :value="form.transactionType" readonly class="form-input readonly" />
-          </div>
-          <div class="form-field">
-            <label>Invoice Value</label>
-            <input
-              v-model.number="form.invoiceValue"
-              type="number"
-              class="form-input"
-              :disabled="!canEditSSU1"
-            />
+          <div v-for="field in ssuFields" :key="field.key" class="form-field">
+            <label>{{ field.label }}</label>
+            <input :value="formatSsuField(field.key)" readonly class="form-input readonly" />
           </div>
         </div>
       </section>
@@ -301,17 +277,26 @@ const hasFormActions = computed(() =>
 
 const sapFields = [
   { key: 'salesOrder', label: 'Sales Order' },
-  { key: 'orderDate', label: 'Order Date' },
-  { key: 'salesOrderValue', label: 'Sales Order Value' },
-  { key: 'customer', label: 'Customer' },
-  { key: 'processOrder', label: 'Process Order' },
-  { key: 'deliveryNumber', label: 'Delivery Number' },
-  { key: 'deliveryDate', label: 'Delivery Date' },
-  { key: 'transportOrder', label: 'Transport Order' },
-  { key: 'billOfLoadingDate', label: 'Bill of Loading Date' },
-  { key: 'giDate', label: 'GI Date' },
-  { key: 'country', label: 'Country' },
+  { key: 'orderDate', label: 'Sales Order Entry Date' },
+  { key: 'customer', label: 'Customer Name' },
+  { key: 'country', label: 'Invoice Country' },
   { key: 'countryCode', label: 'Country Code' },
+  { key: 'deliveryNumber', label: 'Delivery Order' },
+  { key: 'deliveryDate', label: 'DO Entry Date' },
+  { key: 'transportOrder', label: 'Transport Order' },
+  { key: 'transportEntryDate', label: 'Transport Entry Date' },
+  { key: 'billOfLoadingDate', label: 'B/L Date' },
+  { key: 'blQuantity', label: 'B/L Quantity' },
+  { key: 'unit', label: 'Unit' },
+  { key: 'brand', label: 'Brand' },
+  { key: 'vesselName', label: 'Vessel Name' },
+  { key: 'incoterms', label: 'Incoterms' },
+  { key: 'shipmentCode', label: 'Shipment Code' },
+  { key: 'contractNumber', label: 'Contract Number' },
+  { key: 'contractDocDate', label: 'Contract Doc Date' },
+  { key: 'giEntryDate', label: 'GI Entry Date' },
+  { key: 'grEntryDate', label: 'GR Entry Date' },
+  { key: 'grPostingDate', label: 'GR Posting Date' },
 ]
 
 const fileFields = [
@@ -323,10 +308,27 @@ const fileFields = [
   { key: 'others', label: 'Others' },
 ]
 
+const ssuFields = [
+  { key: 'invoiceNumber', label: 'Invoice Number' },
+  { key: 'invoiceDate', label: 'Invoice Date' },
+  { key: 'invoiceEntryDate', label: 'Invoice Entry Date' },
+  { key: 'currency', label: 'Currency' },
+  { key: 'transactionType', label: 'Transaction Type' },
+  { key: 'invoiceValue', label: 'Invoice Amount' },
+]
+
 function formatSapField(key) {
   const val = form.value[key]
   if (val == null || val === '') return '-'
-  if (key === 'salesOrderValue') return formatNumber(val)
+  if (key === 'blQuantity') return formatNumber(val)
+  if (key.includes('Date')) return formatDate(val)
+  return val
+}
+
+function formatSsuField(key) {
+  const val = form.value[key]
+  if (val == null || val === '') return '-'
+  if (key === 'invoiceValue') return formatNumber(val)
   if (key.includes('Date')) return formatDate(val)
   return val
 }
