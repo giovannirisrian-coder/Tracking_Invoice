@@ -45,6 +45,15 @@
             Approve
           </button>
         </template>
+        <template v-else-if="showTaxDecision">
+          <button type="button" class="btn btn-primary" @click="showModal = true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M22 2L11 13"/>
+              <path d="M22 2l-7 20-4-9-9-4 20-7z"/>
+            </svg>
+            Submit
+          </button>
+        </template>
         <template v-else-if="showSubmitOnly">
           <button type="button" class="btn btn-primary" @click="submitAndAdvance">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
@@ -251,7 +260,6 @@ const isSSU1NeedReviewResubmit = computed(() =>
 const showSubmitOnly = computed(() => {
   if (isSSU1NeedReviewResubmit.value) return true
   if (!isNeedApprovalTurn.value) return false
-  if (canEditTax.value) return true
   return role.value === 'SSU' && transaction.value?.workflowStage === WORKFLOW_STAGES.SSU1
 })
 
@@ -259,10 +267,15 @@ const showTreasuryApprovalOnly = computed(() =>
   isNeedApprovalTurn.value && canEditTreasury.value
 )
 
+const showTaxDecision = computed(() =>
+  isNeedApprovalTurn.value && canEditTax.value
+)
+
 const showFormSubmit = computed(() =>
-  (canEditSSU1.value || canEditTax.value || canEditTreasury.value) &&
+  (canEditSSU1.value || canEditTreasury.value) &&
   !showSubmitOnly.value &&
-  !showTreasuryApprovalOnly.value
+  !showTreasuryApprovalOnly.value &&
+  !showTaxDecision.value
 )
 
 const hasFormActions = computed(() =>
@@ -270,6 +283,7 @@ const hasFormActions = computed(() =>
     isMSCS.value ||
     showApprovalActions.value ||
     showTreasuryApprovalOnly.value ||
+    showTaxDecision.value ||
     showSubmitOnly.value ||
     showFormSubmit.value
   )
@@ -428,7 +442,7 @@ function handleApproval({ decision, comment, correction }) {
     toastSuccess(
       isSSUReadOnly.value ? toastMessages.verificationComplete : toastMessages.transactionApproved
     )
-  } else if (showTreasuryApprovalOnly.value) {
+  } else if (showTreasuryApprovalOnly.value || showTaxDecision.value) {
     toastSuccess(toastMessages.transactionApproved)
   } else {
     toastSuccess(toastMessages.transactionSubmitted)

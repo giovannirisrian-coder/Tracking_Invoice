@@ -138,13 +138,14 @@ export function getInitialStageOnSubmit(transaction) {
   if (transaction.returnPath === RETURN_PATHS.SSU1_STANDARD) {
     return { stage: WORKFLOW_STAGES.SSU1, pendingApprovals: [] }
   }
+  // Domestic (ID): parallel Sales & SSU 0; Export (!ID): SSU 0 only
   if (isDomestic(transaction.countryCode)) {
-    return { stage: WORKFLOW_STAGES.SSU0, pendingApprovals: [] }
+    return {
+      stage: WORKFLOW_STAGES.PARALLEL,
+      pendingApprovals: [APPROVER_KEYS.SALES, APPROVER_KEYS.SSU0],
+    }
   }
-  return {
-    stage: WORKFLOW_STAGES.PARALLEL,
-    pendingApprovals: [APPROVER_KEYS.SALES, APPROVER_KEYS.SSU0],
-  }
+  return { stage: WORKFLOW_STAGES.SSU0, pendingApprovals: [] }
 }
 
 export function getNextStageAfterApproval(transaction, approverRole) {
@@ -196,6 +197,12 @@ export function handleNeedReview(transaction, approverRole, correction = null) {
     pendingApprovals: [],
     returnPath: RETURN_PATHS.INITIAL,
     correction: null,
+  }
+
+  if (approverRole === APPROVER_KEYS.TAX) {
+    result.workflowStage = WORKFLOW_STAGES.SSU1
+    result.returnPath = RETURN_PATHS.SSU1_STANDARD
+    return result
   }
 
   if (approverRole === APPROVER_KEYS.TREASURY && correction === 'Commercial Invoice') {

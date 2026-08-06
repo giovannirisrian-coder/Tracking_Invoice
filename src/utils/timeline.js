@@ -166,13 +166,22 @@ export function buildApprovalTimeline(transaction) {
         state: 'current',
       })
     } else if (transaction.workflowStage === WORKFLOW_STAGES.SSU1) {
+      const lastReject = [...(transaction.approvalHistory || [])]
+        .reverse()
+        .find((e) => e.action === 'Reject')
+      const pendingComment =
+        lastReject?.role === 'Tax'
+          ? 'Awaiting SSU I review after Tax rejection'
+          : lastReject?.correction === 'Commercial Invoice'
+            ? 'Awaiting commercial invoice correction'
+            : 'Awaiting SSU I review'
       steps.push({
         status: STEP_STATUS.PENDING,
         role: 'SSU',
         roleLabel: formatRoleDisplay('SSU', 'SSU I'),
         userName: getUserForRole('SSU'),
         timestamp: null,
-        comment: 'Awaiting commercial invoice correction',
+        comment: pendingComment,
         state: 'current',
       })
     }
@@ -205,7 +214,9 @@ const STEPPER_NODE_DEFS = {
 
 function buildStepperNodeSequence(transaction) {
   const domestic = isDomestic(transaction.countryCode)
-  const ids = ['mscs', domestic ? 'ssu0' : 'parallel', 'ssu1']
+  // Domestic: MSCS → Sales & SSU 0 → SSU I → Tax → SSU II → Treasury → Archive
+  // Export:   MSCS → SSU 0 → SSU I → Treasury → Archive
+  const ids = ['mscs', domestic ? 'parallel' : 'ssu0', 'ssu1']
   if (domestic) {
     ids.push('tax', 'ssu2')
   }
@@ -231,8 +242,8 @@ export function getActiveStepperNodeId(transaction) {
   const stageToNode = {
     [WORKFLOW_STAGES.MSCS]: 'mscs',
     [WORKFLOW_STAGES.SSU0]: 'ssu0',
-    [WORKFLOW_STAGES.SALES]: domestic ? 'ssu0' : 'parallel',
-    [WORKFLOW_STAGES.PARALLEL]: domestic ? 'ssu0' : 'parallel',
+    [WORKFLOW_STAGES.SALES]: domestic ? 'parallel' : 'ssu0',
+    [WORKFLOW_STAGES.PARALLEL]: 'parallel',
     [WORKFLOW_STAGES.SSU1]: 'ssu1',
     [WORKFLOW_STAGES.TAX]: 'tax',
     [WORKFLOW_STAGES.SSU2]: 'ssu2',
