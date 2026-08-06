@@ -66,6 +66,7 @@ const filteredTransactions = computed(() => {
         WORKFLOW_STAGES.SSU1,
         WORKFLOW_STAGES.SSU2,
         WORKFLOW_STAGES.PARALLEL,
+        WORKFLOW_STAGES.PARALLEL_EXPORT,
       ].includes(tx.workflowStage) ||
         (tx.status === STATUSES.NEED_REVIEW && tx.workflowStage === WORKFLOW_STAGES.SSU1) ||
         tx.approvalHistory?.some((h) => h.role === 'SSU')
@@ -76,6 +77,7 @@ const filteredTransactions = computed(() => {
     }
     if (isTreasuryRole(role)) {
       return tx.workflowStage === WORKFLOW_STAGES.TREASURY ||
+        tx.workflowStage === WORKFLOW_STAGES.TREASURY2 ||
         tx.workflowStage === WORKFLOW_STAGES.COMPLETED ||
         tx.approvalHistory?.some((h) => isTreasuryRole(h.role))
     }

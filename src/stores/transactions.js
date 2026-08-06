@@ -5,11 +5,11 @@ import { useUsersStore } from './users'
 import {
   STATUSES,
   WORKFLOW_STAGES,
-  RETURN_PATHS,
   deriveTransactionType,
   getInitialStageOnSubmit,
   getNextStageAfterApproval,
   handleNeedReview,
+  handleTreasury2Reject,
   mapApproverRoleToKey,
   getSSUApproverKey,
   isSSUReadOnlyStage,
@@ -22,6 +22,14 @@ function getSSUSubStageLabel(tx) {
   if (stage === WORKFLOW_STAGES.SSU1) return 'SSU I'
   if (stage === WORKFLOW_STAGES.SSU2) return 'SSU II'
   if (stage === WORKFLOW_STAGES.PARALLEL) return 'SSU 0'
+  if (stage === WORKFLOW_STAGES.PARALLEL_EXPORT) return 'SSU III'
+  return null
+}
+
+function getHistorySubStage(tx, role) {
+  if (role === 'SSU') return getSSUSubStageLabel(tx)
+  if (role === 'MSCS' && tx.workflowStage === WORKFLOW_STAGES.PARALLEL_EXPORT) return 'MSCS II'
+  if (isTreasuryRole(role) && tx.workflowStage === WORKFLOW_STAGES.TREASURY2) return 'Treasury II'
   return null
 }
 
@@ -110,7 +118,7 @@ export const useTransactionsStore = defineStore('transactions', () => {
     return result
   }
 
-  function processApproval(id, { role, decision, comment, correction, userName = null }) {
+  function processApproval(id, { role, decision, comment, correction, pic, userName = null }) {
     const tx = getById(id)
     if (!tx) return null
 
@@ -120,13 +128,27 @@ export const useTransactionsStore = defineStore('transactions', () => {
       comment: comment || '',
       date: new Date().toISOString().split('T')[0],
       correction: correction || null,
-      subStage: role === 'SSU' ? getSSUSubStageLabel(tx) : null,
+      pic: pic || null,
+      subStage: getHistorySubStage(tx, role),
       userName,
     }
     const approvalHistory = [...(tx.approvalHistory || []), historyEntry]
 
     if (decision === 'Reject') {
-      const approverKey = role === 'SSU' ? getSSUApproverKey(tx) : mapApproverRoleToKey(role)
+      // Treasury II: PIC routing back to MSCS II / SSU III (stays On Approval)
+      if (isTreasuryRole(role) && tx.workflowStage === WORKFLOW_STAGES.TREASURY2) {
+        const reviewResult = handleTreasury2Reject(pic)
+        const result = updateTransaction(id, {
+          ...reviewResult,
+          approvalHistory,
+        })
+        if (result) {
+          recordFlowActivity(userName, 'Rejected request', result)
+        }
+        return result
+      }
+
+      const approverKey = role === 'SSU' ? getSSUApproverKey(tx) : mapApproverRoleToKey(role, tx)
       const reviewResult = handleNeedReview(tx, approverKey, correction)
       const reviewUpdates = {
         ...reviewResult,
@@ -142,7 +164,9 @@ export const useTransactionsStore = defineStore('transactions', () => {
       return result
     }
 
-    const approverKey = role === 'SSU' ? getSSUApproverKey(tx) : mapApproverRoleToKey(role)
+    const approverKey = role === 'SSU'
+      ? getSSUApproverKey(tx)
+      : mapApproverRoleToKey(role, tx)
     const { stage, pendingApprovals } = getNextStageAfterApproval(tx, approverKey)
 
     const updates = {
@@ -157,7 +181,12 @@ export const useTransactionsStore = defineStore('transactions', () => {
       updates.status = STATUSES.ON_APPROVAL
     }
 
-    if (isTreasuryRole(role) && decision === 'Approve') {
+    // Initial Treasury approve sets BTF; Treasury II does not overwrite
+    if (
+      isTreasuryRole(role) &&
+      decision === 'Approve' &&
+      tx.workflowStage === WORKFLOW_STAGES.TREASURY
+    ) {
       updates.clearingIncomingStatus = 'BTF Approved'
     }
 

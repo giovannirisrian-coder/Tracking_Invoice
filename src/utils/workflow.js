@@ -20,8 +20,18 @@ export const APPROVER_KEYS = {
   SSU0: 'ssu0',
   SSU1: 'ssu1',
   SSU2: 'ssu2',
+  SSU3: 'ssu3',
+  MSCS2: 'mscs2',
   TAX: 'tax',
   TREASURY: 'treasury',
+  TREASURY2: 'treasury2',
+}
+
+/** Treasury II reject PIC routing targets */
+export const TREASURY2_PIC = {
+  MSCS: 'MSCS',
+  SSU: 'SSU',
+  BOTH: 'MSCS and SSU',
 }
 
 const LEGACY_DEPT_MAP = {
@@ -114,6 +124,9 @@ export const WORKFLOW_STAGES = {
   TAX: 'tax',
   SSU2: 'ssu2',
   TREASURY: 'treasury',
+  /** Export-only: parallel MSCS II & SSU III after initial Treasury */
+  PARALLEL_EXPORT: 'parallel_export',
+  TREASURY2: 'treasury2',
   COMPLETED: 'completed',
 }
 
@@ -184,10 +197,55 @@ export function getNextStageAfterApproval(transaction, approverRole) {
   }
 
   if (stage === WORKFLOW_STAGES.TREASURY) {
+    // Domestic completes; Export continues to MSCS II & SSU III parallel review
+    if (domestic) {
+      return { stage: WORKFLOW_STAGES.COMPLETED, pendingApprovals: [] }
+    }
+    return {
+      stage: WORKFLOW_STAGES.PARALLEL_EXPORT,
+      pendingApprovals: [APPROVER_KEYS.MSCS2, APPROVER_KEYS.SSU3],
+    }
+  }
+
+  if (stage === WORKFLOW_STAGES.PARALLEL_EXPORT) {
+    const remaining = (transaction.pendingApprovals || []).filter((r) => r !== approverRole)
+    if (remaining.length > 0) {
+      return { stage: WORKFLOW_STAGES.PARALLEL_EXPORT, pendingApprovals: remaining }
+    }
+    return { stage: WORKFLOW_STAGES.TREASURY2, pendingApprovals: [] }
+  }
+
+  if (stage === WORKFLOW_STAGES.TREASURY2) {
     return { stage: WORKFLOW_STAGES.COMPLETED, pendingApprovals: [] }
   }
 
   return { stage, pendingApprovals: transaction.pendingApprovals }
+}
+
+/** Treasury II reject → route back to selected PIC(s); stays On Approval */
+export function handleTreasury2Reject(pic) {
+  if (pic === TREASURY2_PIC.MSCS) {
+    return {
+      status: STATUSES.ON_APPROVAL,
+      workflowStage: WORKFLOW_STAGES.PARALLEL_EXPORT,
+      pendingApprovals: [APPROVER_KEYS.MSCS2],
+      correction: null,
+    }
+  }
+  if (pic === TREASURY2_PIC.SSU) {
+    return {
+      status: STATUSES.ON_APPROVAL,
+      workflowStage: WORKFLOW_STAGES.PARALLEL_EXPORT,
+      pendingApprovals: [APPROVER_KEYS.SSU3],
+      correction: null,
+    }
+  }
+  return {
+    status: STATUSES.ON_APPROVAL,
+    workflowStage: WORKFLOW_STAGES.PARALLEL_EXPORT,
+    pendingApprovals: [APPROVER_KEYS.MSCS2, APPROVER_KEYS.SSU3],
+    correction: null,
+  }
 }
 
 export function handleNeedReview(transaction, approverRole, correction = null) {
@@ -221,6 +279,20 @@ export function handleNeedReview(transaction, approverRole, correction = null) {
   return result
 }
 
+export function isParallelExportStage(transaction) {
+  return transaction?.workflowStage === WORKFLOW_STAGES.PARALLEL_EXPORT
+}
+
+export function isTreasury2Stage(transaction) {
+  return transaction?.workflowStage === WORKFLOW_STAGES.TREASURY2
+}
+
+export function isExportPostTreasuryReadOnlyStage(transaction) {
+  if (!isParallelExportStage(transaction)) return false
+  const pending = transaction.pendingApprovals || []
+  return pending.includes(APPROVER_KEYS.MSCS2) || pending.includes(APPROVER_KEYS.SSU3)
+}
+
 export function getStageLabel(stage, pendingApprovals = []) {
   const labels = {
     [WORKFLOW_STAGES.MSCS]: 'MSCS',
@@ -233,6 +305,10 @@ export function getStageLabel(stage, pendingApprovals = []) {
     [WORKFLOW_STAGES.TAX]: 'Tax Team',
     [WORKFLOW_STAGES.SSU2]: 'SSU II',
     [WORKFLOW_STAGES.TREASURY]: DEPT_TREASURY,
+    [WORKFLOW_STAGES.PARALLEL_EXPORT]: pendingApprovals.length
+      ? `Pending: ${pendingApprovals.map(formatRole).join(' & ')}`
+      : 'MSCS II & SSU III',
+    [WORKFLOW_STAGES.TREASURY2]: 'Treasury II',
     [WORKFLOW_STAGES.COMPLETED]: 'Completed',
   }
   return labels[stage] || stage
@@ -264,6 +340,14 @@ export function getCurrentTeam(transaction) {
     return teams.join(' & ')
   }
 
+  if (workflowStage === WORKFLOW_STAGES.PARALLEL_EXPORT) {
+    const pending = transaction.pendingApprovals || []
+    const teams = []
+    if (pending.includes(APPROVER_KEYS.MSCS2)) teams.push('MSCS')
+    if (pending.includes(APPROVER_KEYS.SSU3)) teams.push('SSU')
+    return teams.join(' & ')
+  }
+
   const stageTeams = {
     [WORKFLOW_STAGES.SALES]: DEPT_SALES,
     [WORKFLOW_STAGES.SSU0]: 'SSU',
@@ -271,6 +355,7 @@ export function getCurrentTeam(transaction) {
     [WORKFLOW_STAGES.TAX]: 'Tax',
     [WORKFLOW_STAGES.SSU2]: 'SSU',
     [WORKFLOW_STAGES.TREASURY]: DEPT_TREASURY,
+    [WORKFLOW_STAGES.TREASURY2]: DEPT_TREASURY,
   }
 
   return stageTeams[workflowStage] || ''
@@ -280,6 +365,8 @@ function formatRole(role) {
   const map = {
     [APPROVER_KEYS.SALES]: DEPT_SALES,
     [APPROVER_KEYS.SSU0]: 'SSU 0',
+    [APPROVER_KEYS.MSCS2]: 'MSCS II',
+    [APPROVER_KEYS.SSU3]: 'SSU III',
   }
   return map[role] || role
 }
@@ -296,17 +383,24 @@ export function getMyApprovalDisplayStatus(role, transaction) {
 export function canRoleActOnTransaction(role, transaction) {
   if (transaction.status !== STATUSES.ON_APPROVAL) return false
   const stage = transaction.workflowStage
+  const pending = transaction.pendingApprovals || []
 
+  if (role === 'MSCS') {
+    return stage === WORKFLOW_STAGES.PARALLEL_EXPORT && pending.includes(APPROVER_KEYS.MSCS2)
+  }
   if (isSalesRole(role)) {
     return stage === WORKFLOW_STAGES.SALES ||
-      (stage === WORKFLOW_STAGES.PARALLEL && transaction.pendingApprovals.includes(APPROVER_KEYS.SALES))
+      (stage === WORKFLOW_STAGES.PARALLEL && pending.includes(APPROVER_KEYS.SALES))
   }
   if (role === 'SSU') {
     return [WORKFLOW_STAGES.SSU0, WORKFLOW_STAGES.SSU1, WORKFLOW_STAGES.SSU2].includes(stage) ||
-      (stage === WORKFLOW_STAGES.PARALLEL && transaction.pendingApprovals.includes(APPROVER_KEYS.SSU0))
+      (stage === WORKFLOW_STAGES.PARALLEL && pending.includes(APPROVER_KEYS.SSU0)) ||
+      (stage === WORKFLOW_STAGES.PARALLEL_EXPORT && pending.includes(APPROVER_KEYS.SSU3))
   }
   if (role === 'Tax') return stage === WORKFLOW_STAGES.TAX
-  if (isTreasuryRole(role)) return stage === WORKFLOW_STAGES.TREASURY
+  if (isTreasuryRole(role)) {
+    return stage === WORKFLOW_STAGES.TREASURY || stage === WORKFLOW_STAGES.TREASURY2
+  }
   return false
 }
 
@@ -316,6 +410,25 @@ export function getSSUSubStage(transaction) {
   if (stage === WORKFLOW_STAGES.SSU1) return 'SSU I'
   if (stage === WORKFLOW_STAGES.SSU2) return 'SSU II'
   if (stage === WORKFLOW_STAGES.PARALLEL && transaction.pendingApprovals.includes(APPROVER_KEYS.SSU0)) return 'SSU 0'
+  if (stage === WORKFLOW_STAGES.PARALLEL_EXPORT && transaction.pendingApprovals?.includes(APPROVER_KEYS.SSU3)) {
+    return 'SSU III'
+  }
+  return null
+}
+
+export function getMSCSSubStage(transaction) {
+  if (
+    transaction?.workflowStage === WORKFLOW_STAGES.PARALLEL_EXPORT &&
+    transaction.pendingApprovals?.includes(APPROVER_KEYS.MSCS2)
+  ) {
+    return 'MSCS II'
+  }
+  return null
+}
+
+export function getTreasurySubStage(transaction) {
+  if (transaction?.workflowStage === WORKFLOW_STAGES.TREASURY2) return 'Treasury II'
+  if (transaction?.workflowStage === WORKFLOW_STAGES.TREASURY) return null
   return null
 }
 
@@ -338,11 +451,18 @@ export function canRoleEdit(role, transaction) {
   return false
 }
 
-export function mapApproverRoleToKey(role) {
+export function mapApproverRoleToKey(role, transaction = null) {
+  if (role === 'MSCS') {
+    if (transaction && isParallelExportStage(transaction)) return APPROVER_KEYS.MSCS2
+    return 'mscs'
+  }
   if (isSalesRole(role)) return APPROVER_KEYS.SALES
   if (role === 'SSU') return APPROVER_KEYS.SSU0
   if (role === 'Tax') return APPROVER_KEYS.TAX
-  if (isTreasuryRole(role)) return APPROVER_KEYS.TREASURY
+  if (isTreasuryRole(role)) {
+    if (transaction?.workflowStage === WORKFLOW_STAGES.TREASURY2) return APPROVER_KEYS.TREASURY2
+    return APPROVER_KEYS.TREASURY
+  }
   return role.toLowerCase()
 }
 
@@ -352,11 +472,18 @@ export function getSSUApproverKey(transaction) {
   if (stage === WORKFLOW_STAGES.SSU1) return APPROVER_KEYS.SSU1
   if (stage === WORKFLOW_STAGES.SSU2) return APPROVER_KEYS.SSU2
   if (stage === WORKFLOW_STAGES.PARALLEL) return APPROVER_KEYS.SSU0
+  if (stage === WORKFLOW_STAGES.PARALLEL_EXPORT) return APPROVER_KEYS.SSU3
   return null
 }
 
 export function isSSUReadOnlyStage(transaction) {
   const stage = transaction.workflowStage
   return stage === WORKFLOW_STAGES.SSU0 || stage === WORKFLOW_STAGES.SSU2 ||
-    (stage === WORKFLOW_STAGES.PARALLEL && transaction.pendingApprovals.includes(APPROVER_KEYS.SSU0))
+    (stage === WORKFLOW_STAGES.PARALLEL && transaction.pendingApprovals.includes(APPROVER_KEYS.SSU0)) ||
+    (stage === WORKFLOW_STAGES.PARALLEL_EXPORT && transaction.pendingApprovals?.includes(APPROVER_KEYS.SSU3))
+}
+
+/** Approve-only Detail stage (no Reject) for Export post-Treasury MSCS II / SSU III */
+export function isApproveOnlyDetailStage(transaction) {
+  return isParallelExportStage(transaction)
 }

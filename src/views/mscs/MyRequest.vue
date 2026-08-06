@@ -3,6 +3,8 @@
     :rows="transactions"
     :columns="columns"
     :edit-checker="canEdit"
+    :status-resolver="resolveStatus"
+    :status-options="statusOptions"
     :export-config="exportConfig"
     @view="goToDetail"
     @edit="goToEdit"
@@ -15,7 +17,12 @@ import { useRouter } from 'vue-router'
 import { useAuthStore } from '../../stores/auth'
 import { useTransactionsStore } from '../../stores/transactions'
 import TransactionTable from '../../components/common/TransactionTable.vue'
-import { canMSEdit } from '../../utils/workflow'
+import {
+  canMSEdit,
+  canRoleActOnTransaction,
+  getMyApprovalDisplayStatus,
+  STATUSES,
+} from '../../utils/workflow'
 import { formatDate, formatDateTime } from '../../utils/formatters'
 
 const router = useRouter()
@@ -23,6 +30,14 @@ const auth = useAuthStore()
 const txStore = useTransactionsStore()
 
 const transactions = computed(() => txStore.transactions)
+const statusOptions = [
+  STATUSES.NEW,
+  STATUSES.DRAFT,
+  STATUSES.NEED_APPROVAL,
+  STATUSES.ON_APPROVAL,
+  STATUSES.NEED_REVIEW,
+  STATUSES.COMPLETED,
+]
 const columns = [
   { key: 'salesOrder', label: 'Sales Order' },
   { key: 'giDate', label: 'GI Date', format: formatDate },
@@ -39,6 +54,14 @@ const columns = [
 const exportConfig = {
   title: 'MSCS My Request',
   filename: 'mscs-my-request',
+}
+
+function resolveStatus(row) {
+  if (auth.isViewer) return row.status
+  if (canRoleActOnTransaction('MSCS', row)) {
+    return getMyApprovalDisplayStatus('MSCS', row)
+  }
+  return row.status
 }
 
 function canEdit(row) {

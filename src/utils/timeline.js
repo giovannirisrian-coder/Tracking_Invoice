@@ -100,6 +100,33 @@ function getPendingSteps(transaction) {
     return steps
   }
 
+  if (stage === WORKFLOW_STAGES.PARALLEL_EXPORT) {
+    const pending = transaction.pendingApprovals || []
+    if (pending.includes(APPROVER_KEYS.MSCS2)) {
+      steps.push({
+        status: STEP_STATUS.PENDING,
+        role: 'MSCS',
+        roleLabel: formatRoleDisplay('MSCS', 'MSCS II'),
+        userName: getUserForRole('MSCS'),
+        timestamp: null,
+        comment: null,
+        state: 'current',
+      })
+    }
+    if (pending.includes(APPROVER_KEYS.SSU3)) {
+      steps.push({
+        status: STEP_STATUS.PENDING,
+        role: 'SSU',
+        roleLabel: formatRoleDisplay('SSU', 'SSU III'),
+        userName: getUserForRole('SSU'),
+        timestamp: null,
+        comment: null,
+        state: 'current',
+      })
+    }
+    return steps
+  }
+
   const stageMap = {
     [WORKFLOW_STAGES.SSU0]: { role: 'SSU', subStage: 'SSU 0' },
     [WORKFLOW_STAGES.SALES]: { role: DEPT_SALES, subStage: null },
@@ -107,6 +134,7 @@ function getPendingSteps(transaction) {
     [WORKFLOW_STAGES.TAX]: { role: 'Tax', subStage: null },
     [WORKFLOW_STAGES.SSU2]: { role: 'SSU', subStage: 'SSU II' },
     [WORKFLOW_STAGES.TREASURY]: { role: DEPT_TREASURY, subStage: null },
+    [WORKFLOW_STAGES.TREASURY2]: { role: DEPT_TREASURY, subStage: 'Treasury II' },
   }
 
   const mapping = stageMap[stage]
@@ -209,18 +237,24 @@ const STEPPER_NODE_DEFS = {
   tax: { label: 'Tax Review', icon: 'calculator' },
   ssu2: { label: 'SSU II', icon: 'shield-check' },
   treasury: { label: DEPT_TREASURY, icon: 'treasury' },
+  parallel_export: { label: 'MSCS II & SSU III', icon: 'users' },
+  treasury2: { label: 'Treasury II', icon: 'treasury' },
   archive: { label: 'Archive (Completed)', icon: 'archive' },
 }
 
 function buildStepperNodeSequence(transaction) {
   const domestic = isDomestic(transaction.countryCode)
   // Domestic: MSCS → Sales & SSU 0 → SSU I → Tax → SSU II → Treasury → Archive
-  // Export:   MSCS → SSU 0 → SSU I → Treasury → Archive
+  // Export:   MSCS → SSU 0 → SSU I → Treasury → MSCS II & SSU III → Treasury II → Archive
   const ids = ['mscs', domestic ? 'parallel' : 'ssu0', 'ssu1']
   if (domestic) {
     ids.push('tax', 'ssu2')
   }
-  ids.push('treasury', 'archive')
+  ids.push('treasury')
+  if (!domestic) {
+    ids.push('parallel_export', 'treasury2')
+  }
+  ids.push('archive')
   return ids
 }
 
@@ -248,6 +282,8 @@ export function getActiveStepperNodeId(transaction) {
     [WORKFLOW_STAGES.TAX]: 'tax',
     [WORKFLOW_STAGES.SSU2]: 'ssu2',
     [WORKFLOW_STAGES.TREASURY]: 'treasury',
+    [WORKFLOW_STAGES.PARALLEL_EXPORT]: 'parallel_export',
+    [WORKFLOW_STAGES.TREASURY2]: 'treasury2',
     [WORKFLOW_STAGES.COMPLETED]: 'archive',
   }
 

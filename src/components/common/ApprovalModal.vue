@@ -14,7 +14,7 @@
                 <input type="radio" v-model="decision" value="Approve" />
                 <span>Approve</span>
               </label>
-              <label class="radio-label">
+              <label v-if="!approveOnly" class="radio-label">
                 <input type="radio" v-model="decision" value="Reject" />
                 <span>Reject</span>
               </label>
@@ -31,6 +31,24 @@
               <label class="radio-label">
                 <input type="radio" v-model="correction" value="Commercial Invoice" />
                 <span>Commercial Invoice</span>
+              </label>
+            </div>
+          </div>
+
+          <div v-if="showPic && decision === 'Reject'" class="form-group">
+            <label class="form-label">PIC <span class="required">*</span></label>
+            <div class="radio-group radio-group-wrap">
+              <label class="radio-label">
+                <input type="radio" v-model="pic" :value="TREASURY2_PIC.MSCS" />
+                <span>MSCS</span>
+              </label>
+              <label class="radio-label">
+                <input type="radio" v-model="pic" :value="TREASURY2_PIC.SSU" />
+                <span>SSU</span>
+              </label>
+              <label class="radio-label">
+                <input type="radio" v-model="pic" :value="TREASURY2_PIC.BOTH" />
+                <span>MSCS and SSU</span>
               </label>
             </div>
           </div>
@@ -59,11 +77,19 @@
 
 <script setup>
 import { ref, computed, watch } from 'vue'
+import { TREASURY2_PIC } from '../../utils/workflow'
 
 const props = defineProps({
   show: { type: Boolean, default: false },
   title: { type: String, default: 'Approval' },
   showCorrection: { type: Boolean, default: false },
+  /** Hide Reject — used for MSCS II / SSU III Detail approvals */
+  approveOnly: { type: Boolean, default: false },
+  /** Treasury II reject PIC routing */
+  showPic: { type: Boolean, default: false },
+  /** When approving, require non-empty AWB (Treasury II) */
+  requireAwb: { type: Boolean, default: false },
+  awbNumber: { type: String, default: '' },
 })
 
 const emit = defineEmits(['close', 'submit'])
@@ -71,6 +97,7 @@ const emit = defineEmits(['close', 'submit'])
 const decision = ref('')
 const comment = ref('')
 const correction = ref('')
+const pic = ref('')
 
 const isReject = computed(() => decision.value === 'Reject')
 
@@ -79,15 +106,19 @@ const isValid = computed(() => {
   if (isReject.value) {
     if (!comment.value.trim()) return false
     if (props.showCorrection && !correction.value) return false
+    if (props.showPic && !pic.value) return false
+  } else if (props.requireAwb && !props.awbNumber?.trim()) {
+    return false
   }
   return true
 })
 
 watch(() => props.show, (val) => {
   if (val) {
-    decision.value = ''
+    decision.value = props.approveOnly ? 'Approve' : ''
     comment.value = ''
     correction.value = ''
+    pic.value = ''
   }
 })
 
@@ -97,6 +128,7 @@ function submit() {
     decision: decision.value,
     comment: comment.value,
     correction: correction.value || null,
+    pic: pic.value || null,
   })
 }
 </script>
@@ -166,6 +198,10 @@ function submit() {
 .radio-group {
   display: flex;
   gap: 1.5rem;
+}
+.radio-group-wrap {
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
 }
 .radio-label {
   display: flex;

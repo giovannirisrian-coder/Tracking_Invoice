@@ -38,5 +38,6 @@ export const toastMessages = {
   transactionApproved: 'Transaction approved successfully',
   verificationComplete: 'Verification completed successfully',
   sentForReview: 'Transaction sent back for review',
+  awbRequired: 'AWB Number is required before Treasury II can approve.',
   submitFailed: 'Action failed. Please try again.',
 }

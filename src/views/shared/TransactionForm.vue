@@ -132,7 +132,7 @@
           <FileUpload
             v-model="form.treasuryAttachment"
             label="Treasury Attachment"
-            :disabled="!canEditTreasury"
+            :disabled="!canEditTreasuryAttachment"
           />
           <div class="form-field">
             <label>Clearing Incoming Status</label>
@@ -140,6 +140,20 @@
               :value="form.clearingIncomingStatus || 'Auto (on Approve)'"
               readonly
               class="form-input readonly"
+            />
+          </div>
+          <div v-if="showAwbField" class="form-field">
+            <label>
+              AWB Number
+              <span v-if="canEditTreasury2" class="required">*</span>
+            </label>
+            <input
+              v-model="form.awbNumber"
+              type="text"
+              class="form-input"
+              :class="{ invalid: showAwbValidation && canEditTreasury2 && !form.awbNumber?.trim() }"
+              :readonly="!canEditTreasury2"
+              :placeholder="canEditTreasury2 ? 'Enter Air Waybill number' : ''"
             />
           </div>
         </div>
@@ -150,7 +164,10 @@
     <ApprovalModal
       :show="showModal"
       :title="`Approval - ${transaction.salesOrder}`"
-      :show-correction="isTreasuryRole(auth.actorRole)"
+      :show-correction="isInitialTreasuryStage"
+      :show-pic="isTreasury2Stage"
+      :require-awb="isTreasury2Stage"
+      :awb-number="form.awbNumber || ''"
       @close="showModal = false"
       @submit="handleApproval"
     />
@@ -188,6 +205,7 @@ const router = useRouter()
 const auth = useAuthStore()
 const txStore = useTransactionsStore()
 const showModal = ref(false)
+const showAwbValidation = ref(false)
 
 const transaction = computed(() => txStore.getById(route.params.id))
 
@@ -217,7 +235,22 @@ const canEditSSU1 = computed(() => {
   return transaction.value?.workflowStage === WORKFLOW_STAGES.SSU1
 })
 const canEditTax = computed(() => !auth.isViewer && role.value === 'Tax' && transaction.value?.workflowStage === WORKFLOW_STAGES.TAX)
-const canEditTreasury = computed(() => !auth.isViewer && isTreasuryRole(role.value) && transaction.value?.workflowStage === WORKFLOW_STAGES.TREASURY)
+const isInitialTreasuryStage = computed(() =>
+  transaction.value?.workflowStage === WORKFLOW_STAGES.TREASURY
+)
+const isTreasury2Stage = computed(() =>
+  transaction.value?.workflowStage === WORKFLOW_STAGES.TREASURY2
+)
+const canEditTreasury = computed(() =>
+  !auth.isViewer && isTreasuryRole(role.value) &&
+  (isInitialTreasuryStage.value || isTreasury2Stage.value)
+)
+const canEditTreasuryAttachment = computed(() =>
+  !auth.isViewer && isTreasuryRole(role.value) && isInitialTreasuryStage.value
+)
+const canEditTreasury2 = computed(() =>
+  !auth.isViewer && isTreasuryRole(role.value) && isTreasury2Stage.value
+)
 
 const isSSUReadOnly = computed(() => role.value === 'SSU' && isSSUReadOnlyStage(transaction.value))
 const ssuSubStage = computed(() => getSSUSubStage(transaction.value))
@@ -225,18 +258,43 @@ const ssuSubStage = computed(() => getSSUSubStage(transaction.value))
 const showMSCSSection = computed(() => isMSCS.value || true)
 const showSSU1Section = computed(() =>
   canEditSSU1.value || isSSUReadOnly.value || role.value === 'SSU' ||
-  [WORKFLOW_STAGES.SSU1, WORKFLOW_STAGES.TAX, WORKFLOW_STAGES.SSU2, WORKFLOW_STAGES.TREASURY, WORKFLOW_STAGES.COMPLETED].includes(transaction.value?.workflowStage)
+  [
+    WORKFLOW_STAGES.SSU1,
+    WORKFLOW_STAGES.TAX,
+    WORKFLOW_STAGES.SSU2,
+    WORKFLOW_STAGES.TREASURY,
+    WORKFLOW_STAGES.PARALLEL_EXPORT,
+    WORKFLOW_STAGES.TREASURY2,
+    WORKFLOW_STAGES.COMPLETED,
+  ].includes(transaction.value?.workflowStage)
 )
 const showTaxSection = computed(() =>
-  canEditTax.value || [WORKFLOW_STAGES.TAX, WORKFLOW_STAGES.SSU2, WORKFLOW_STAGES.TREASURY, WORKFLOW_STAGES.COMPLETED].includes(transaction.value?.workflowStage)
+  canEditTax.value || [
+    WORKFLOW_STAGES.TAX,
+    WORKFLOW_STAGES.SSU2,
+    WORKFLOW_STAGES.TREASURY,
+    WORKFLOW_STAGES.PARALLEL_EXPORT,
+    WORKFLOW_STAGES.TREASURY2,
+    WORKFLOW_STAGES.COMPLETED,
+  ].includes(transaction.value?.workflowStage)
 )
 const showTreasurySection = computed(() =>
-  canEditTreasury.value || [WORKFLOW_STAGES.TREASURY, WORKFLOW_STAGES.COMPLETED].includes(transaction.value?.workflowStage)
+  canEditTreasury.value || [
+    WORKFLOW_STAGES.TREASURY,
+    WORKFLOW_STAGES.PARALLEL_EXPORT,
+    WORKFLOW_STAGES.TREASURY2,
+    WORKFLOW_STAGES.COMPLETED,
+  ].includes(transaction.value?.workflowStage)
+)
+const showAwbField = computed(() =>
+  isTreasury2Stage.value || !!form.value.awbNumber
 )
 
 const showApprovalActions = computed(() => {
   if (!transaction.value || auth.isViewer) return false
   if (role.value === 'SSU' && isSSUReadOnlyStage(transaction.value)) {
+    // SSU III is Detail-only (approve-only); keep Form verify for SSU 0 / SSU II
+    if (transaction.value.workflowStage === WORKFLOW_STAGES.PARALLEL_EXPORT) return false
     return canRoleActOnTransaction('SSU', transaction.value)
   }
   if (isSalesRole(role.value)) return canRoleActOnTransaction(role.value, transaction.value)
@@ -394,6 +452,7 @@ function getFormData() {
     invoiceValue: form.value.invoiceValue,
     requestToTax: form.value.requestToTax,
     treasuryAttachment: form.value.treasuryAttachment,
+    awbNumber: form.value.awbNumber ?? '',
   }
 }
 
@@ -459,9 +518,14 @@ function submitAndAdvance() {
   router.push('/my-approval')
 }
 
-function handleApproval({ decision, comment, correction }) {
+function handleApproval({ decision, comment, correction, pic }) {
   if (!transaction.value) {
     toastError(toastMessages.submitFailed)
+    return
+  }
+  if (isTreasury2Stage.value && decision === 'Approve' && !form.value.awbNumber?.trim()) {
+    showAwbValidation.value = true
+    toastError(toastMessages.awbRequired)
     return
   }
   if (canEditTax.value || canEditTreasury.value || canEditSSU1.value) {
@@ -472,6 +536,7 @@ function handleApproval({ decision, comment, correction }) {
     decision,
     comment,
     correction,
+    pic,
     userName: auth.currentUser?.name,
   })
   if (!result) {
@@ -565,6 +630,8 @@ function goBack() {
 .form-input:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,0.1); }
 .form-input.readonly { background: #f9fafb; color: #6b7280; cursor: not-allowed; }
 .form-input:disabled { background: #f9fafb; color: #6b7280; cursor: not-allowed; }
+.form-input.invalid { border-color: #ef4444; box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.1); }
+.required { color: #ef4444; }
 .verify-notice {
   display: flex;
   align-items: center;

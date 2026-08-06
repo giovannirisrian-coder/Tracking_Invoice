@@ -78,7 +78,7 @@
         </div>
       </section>
 
-      <section v-if="transaction.treasuryAttachment || transaction.clearingIncomingStatus" class="detail-section">
+      <section v-if="transaction.treasuryAttachment || transaction.clearingIncomingStatus || transaction.awbNumber" class="detail-section">
         <h3>Treasury Data</h3>
         <div class="field-grid">
           <div class="field-item">
@@ -90,6 +90,10 @@
           <div class="field-item">
             <label>Clearing Incoming Status</label>
             <span>{{ transaction.clearingIncomingStatus || '-' }}</span>
+          </div>
+          <div v-if="transaction.awbNumber" class="field-item">
+            <label>AWB Number</label>
+            <span>{{ transaction.awbNumber }}</span>
           </div>
           <div v-if="transaction.correction" class="field-item">
             <label>Correction</label>
@@ -103,7 +107,7 @@
         <div class="history-list">
           <div v-for="(entry, idx) in transaction.approvalHistory" :key="idx" class="history-item">
             <div class="history-meta">
-              <span class="history-role">{{ entry.role }}</span>
+              <span class="history-role">{{ entry.role }}{{ entry.subStage ? ` (${entry.subStage})` : '' }}</span>
               <span class="history-action" :class="entry.action === 'Approve' ? 'approved' : 'review'">
                 {{ entry.action }}
               </span>
@@ -111,6 +115,7 @@
             </div>
             <p v-if="entry.comment" class="history-comment">{{ entry.comment }}</p>
             <p v-if="entry.correction" class="history-correction">Correction: {{ entry.correction }}</p>
+            <p v-if="entry.pic" class="history-correction">PIC: {{ entry.pic }}</p>
           </div>
         </div>
       </section>
@@ -119,7 +124,7 @@
     <ApprovalModal
       :show="showModal"
       :title="`Approval - ${transaction.salesOrder}`"
-      :show-correction="isTreasuryRole(auth.actorRole)"
+      :approve-only="isApproveOnlyStage"
       @close="showModal = false"
       @submit="handleApproval"
     />
@@ -143,6 +148,7 @@ import {
   canRoleActOnTransaction,
   getStageLabel,
   isSSUReadOnlyStage,
+  isApproveOnlyDetailStage,
   WORKFLOW_STAGES,
   isSalesRole,
   isTreasuryRole,
@@ -162,6 +168,10 @@ const stageLabel = computed(() => {
   return getStageLabel(transaction.value.workflowStage, transaction.value.pendingApprovals)
 })
 
+const isApproveOnlyStage = computed(() =>
+  transaction.value ? isApproveOnlyDetailStage(transaction.value) : false
+)
+
 const showApprovalButton = computed(() => {
   if (!transaction.value || auth.isViewer) return false
   const role = auth.actorRole
@@ -171,16 +181,19 @@ const showApprovalButton = computed(() => {
   if (role === 'Tax' || isTreasuryRole(role)) return false
   if (role === 'SSU' && transaction.value.workflowStage === WORKFLOW_STAGES.SSU1) return false
 
+  // MSCS II / SSU III / Sales / SSU read-only verify stages use Detail page
+  if (role === 'MSCS' && isApproveOnlyStage.value) return true
   if (role === 'SSU' && isSSUReadOnlyStage(transaction.value)) return true
   if (isSalesRole(role)) return true
   return false
 })
 
 const isVerifyAction = computed(() =>
-  auth.actorRole === 'SSU' && isSSUReadOnlyStage(transaction.value)
+  auth.actorRole === 'SSU' && isSSUReadOnlyStage(transaction.value) && !isApproveOnlyStage.value
 )
 
 const actionButtonLabel = computed(() => {
+  if (isApproveOnlyStage.value) return 'Approve'
   if (isVerifyAction.value) return 'Verify'
   if (isSalesRole(auth.actorRole)) return 'Approve'
   return 'Approval'

@@ -18,6 +18,8 @@ const PIPELINE_STAGES = [
   { key: 'tax', label: 'Tax Team', color: '#a855f7' },
   { key: 'ssu2', label: 'SSU II', color: '#d946ef' },
   { key: 'treasury', label: DEPT_TREASURY, color: '#10b981' },
+  { key: 'parallel_export', label: 'MSCS II/SSU III', color: '#0ea5e9' },
+  { key: 'treasury2', label: 'Treasury II', color: '#059669' },
   { key: 'archive', label: 'Archive', color: '#14b8a6' },
 ]
 
@@ -50,6 +52,10 @@ const HANDOFF_DEFS = [
   { key: 'ssu1_to_tax', label: 'SSU I → Tax Team', from: 'ssu1', to: 'tax' },
   { key: 'tax_to_ssu2', label: 'Tax Team → SSU II', from: 'tax', to: 'ssu2' },
   { key: 'ssu2_to_treasury', label: `SSU II → ${DEPT_TREASURY}`, from: 'ssu2', to: 'treasury' },
+  { key: 'ssu1_to_treasury', label: `SSU I → ${DEPT_TREASURY}`, from: 'ssu1', to: 'treasury' },
+  { key: 'treasury_to_parallel_export', label: `${DEPT_TREASURY} → MSCS II/SSU III`, from: 'treasury', to: 'parallel_export' },
+  { key: 'parallel_export_to_treasury2', label: 'MSCS II/SSU III → Treasury II', from: 'parallel_export', to: 'treasury2' },
+  { key: 'treasury2_to_archive', label: 'Treasury II → Archive', from: 'treasury2', to: 'archive' },
   { key: 'treasury_to_archive', label: `${DEPT_TREASURY} → Archive`, from: 'treasury', to: 'archive' },
 ]
 
@@ -175,6 +181,14 @@ export function getCurrentPIC(tx) {
   if (stage === WORKFLOW_STAGES.TAX) return 'Tax Team'
   if (stage === WORKFLOW_STAGES.SSU2) return 'SSU II'
   if (stage === WORKFLOW_STAGES.TREASURY) return DEPT_TREASURY
+  if (stage === WORKFLOW_STAGES.PARALLEL_EXPORT) {
+    const pending = tx.pendingApprovals || []
+    const teams = []
+    if (pending.includes(APPROVER_KEYS.MSCS2)) teams.push('MSCS II')
+    if (pending.includes(APPROVER_KEYS.SSU3)) teams.push('SSU III')
+    return teams.length ? teams.join(' & ') : 'MSCS II & SSU III'
+  }
+  if (stage === WORKFLOW_STAGES.TREASURY2) return 'Treasury II'
   if (stage === WORKFLOW_STAGES.COMPLETED) return 'Archive'
   return getStageLabel(stage, tx.pendingApprovals)
 }
@@ -189,6 +203,8 @@ export function normalizePipelineStage(tx) {
   if (stage === WORKFLOW_STAGES.TAX) return 'tax'
   if (stage === WORKFLOW_STAGES.SSU2) return 'ssu2'
   if (stage === WORKFLOW_STAGES.TREASURY) return 'treasury'
+  if (stage === WORKFLOW_STAGES.PARALLEL_EXPORT) return 'parallel_export'
+  if (stage === WORKFLOW_STAGES.TREASURY2) return 'treasury2'
   if (stage === WORKFLOW_STAGES.COMPLETED) return 'archive'
   return 'mscs'
 }
@@ -240,17 +256,22 @@ function getWatchlistPriority(tx, today = new Date()) {
 
 function mapHistoryToNode(entry) {
   const { role, action, subStage } = entry
-  if (role === 'MSCS') return 'mscs'
+  if (role === 'MSCS') {
+    if (subStage === 'MSCS II') return 'parallel_export'
+    return 'mscs'
+  }
   if (isSalesRole(role)) return 'sales_ssu0'
   if (role === 'SSU') {
     if (subStage === 'SSU 0') return 'sales_ssu0'
     if (subStage === 'SSU I') return 'ssu1'
     if (subStage === 'SSU II') return 'ssu2'
+    if (subStage === 'SSU III') return 'parallel_export'
     return 'sales_ssu0'
   }
   if (role === 'Tax') return 'tax'
   if (isTreasuryRole(role)) {
     if (action === 'Completed') return 'archive'
+    if (subStage === 'Treasury II') return 'treasury2'
     return 'treasury'
   }
   return null
