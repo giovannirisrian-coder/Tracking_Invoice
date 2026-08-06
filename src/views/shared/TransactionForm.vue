@@ -97,6 +97,9 @@
             v-model="form.files[file.key]"
             :label="file.label"
             :disabled="!canEditMSCS"
+            :multiple="!!file.multiple"
+            :required="!!file.required"
+            :invalid="showValidation && !!file.required && !hasAttachment(file.key)"
           />
         </div>
       </section>
@@ -189,12 +192,6 @@ const showModal = ref(false)
 const transaction = computed(() => txStore.getById(route.params.id))
 
 const form = ref({})
-
-watch(transaction, (tx) => {
-  if (tx) {
-    form.value = JSON.parse(JSON.stringify(tx))
-  }
-}, { immediate: true })
 
 const role = computed(() => auth.actorRole)
 const isMSCS = computed(() => role.value === 'MSCS')
@@ -313,14 +310,54 @@ const sapFields = [
   { key: 'grPostingDate', label: 'GR Posting Date' },
 ]
 
+const REQUIRED_MSCS_FILES = ['calculation', 'billOfLading']
+
 const fileFields = [
-  { key: 'calculation', label: 'Calculation' },
-  { key: 'billOfLading', label: 'Bill of Lading' },
-  { key: 'coa', label: 'COA' },
-  { key: 'cow', label: 'COW' },
+  { key: 'calculation', label: 'Calculation', required: true },
+  { key: 'billOfLading', label: 'Bill of Lading', required: true },
+  { key: 'analysisResultLoading', label: 'Analysis Result Loading', multiple: true },
+  { key: 'analysisResultUnloading', label: 'Analysis Result Unloading', multiple: true },
   { key: 'lc', label: 'LC' },
-  { key: 'others', label: 'Others' },
+  { key: 'others', label: 'Others', multiple: true },
 ]
+
+const showValidation = ref(false)
+
+function hasAttachment(key) {
+  const value = form.value?.files?.[key]
+  if (value == null || value === '') return false
+  if (Array.isArray(value)) return value.length > 0
+  return true
+}
+
+const missingRequiredFiles = computed(() =>
+  REQUIRED_MSCS_FILES.filter((key) => !hasAttachment(key))
+)
+
+function normalizeFiles(files = {}) {
+  const toMulti = (value) => {
+    if (value == null || value === '') return null
+    if (Array.isArray(value)) return value.length ? value : null
+    return [value]
+  }
+  return {
+    calculation: files.calculation ?? null,
+    billOfLading: files.billOfLading ?? null,
+    analysisResultLoading: toMulti(files.analysisResultLoading ?? files.coa ?? null),
+    analysisResultUnloading: toMulti(files.analysisResultUnloading ?? files.cow ?? null),
+    lc: files.lc ?? null,
+    others: toMulti(files.others ?? null),
+  }
+}
+
+watch(transaction, (tx) => {
+  if (tx) {
+    const next = JSON.parse(JSON.stringify(tx))
+    next.files = normalizeFiles(next.files)
+    form.value = next
+    showValidation.value = false
+  }
+}, { immediate: true })
 
 const ssuFields = [
   { key: 'invoiceNumber', label: 'Invoice Number' },
@@ -349,7 +386,7 @@ function formatSsuField(key) {
 
 function getFormData() {
   return {
-    files: { ...form.value.files },
+    files: normalizeFiles(form.value.files),
     invoiceNumber: form.value.invoiceNumber,
     invoiceDate: form.value.invoiceDate,
     currency: form.value.currency,
@@ -381,6 +418,11 @@ function saveDraft() {
 function submitMSCS() {
   if (!transaction.value) {
     toastError(toastMessages.submitFailed)
+    return
+  }
+  showValidation.value = true
+  if (missingRequiredFiles.value.length) {
+    toastError(toastMessages.mscsRequiredFiles)
     return
   }
   const result = txStore.submitFromMSCS(

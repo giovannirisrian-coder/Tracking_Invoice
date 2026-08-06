@@ -32,6 +32,7 @@ export const toastMessages = {
   userStatusUpdated: (status) => `User status updated to ${status}`,
   draftSaved: 'Draft saved successfully',
   draftFailed: 'Failed to save draft. Please check required fields.',
+  mscsRequiredFiles: 'Calculation and Bill of Lading are required before submission.',
   sapRecordCreated: 'SAP record created successfully',
   transactionSubmitted: 'Transaction submitted successfully',
   transactionApproved: 'Transaction approved successfully',

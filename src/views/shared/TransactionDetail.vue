@@ -51,8 +51,8 @@
         <div class="field-grid">
           <div v-for="file in fileFields" :key="file.key" class="field-item">
             <label>{{ file.label }}</label>
-            <span :class="{ 'file-attached': transaction.files[file.key] }">
-              {{ transaction.files[file.key] || 'Not uploaded' }}
+            <span :class="{ 'file-attached': hasFileAttachment(transaction.files[file.key]) }">
+              {{ formatFileAttachment(transaction.files[file.key]) }}
             </span>
           </div>
         </div>
@@ -213,11 +213,23 @@ const sapFields = [
 const fileFields = [
   { key: 'calculation', label: 'Calculation' },
   { key: 'billOfLading', label: 'Bill of Lading' },
-  { key: 'coa', label: 'COA' },
-  { key: 'cow', label: 'COW' },
+  { key: 'analysisResultLoading', label: 'Analysis Result Loading' },
+  { key: 'analysisResultUnloading', label: 'Analysis Result Unloading' },
   { key: 'lc', label: 'LC' },
   { key: 'others', label: 'Others' },
 ]
+
+function hasFileAttachment(value) {
+  if (value == null || value === '') return false
+  if (Array.isArray(value)) return value.length > 0
+  return true
+}
+
+function formatFileAttachment(value) {
+  if (!hasFileAttachment(value)) return 'Not uploaded'
+  if (Array.isArray(value)) return value.join(', ')
+  return value
+}
 
 const ssu1Fields = [
   { key: 'invoiceNumber', label: 'Invoice Number' },
