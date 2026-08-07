@@ -144,7 +144,7 @@ const defaultColumns = [
   { key: 'salesOrder', label: 'Sales Order' },
   { key: 'customer', label: 'Customer' },
   { key: 'processOrder', label: 'Process Order' },
-  { key: 'deliveryNumber', label: 'Delivery Number' },
+  { key: 'deliveryOrder', label: 'Delivery Order' },
   { key: 'transportOrder', label: 'Transport Order' },
   { key: 'invoiceNumber', label: 'Invoice Number' },
   { key: 'transactionType', label: 'Transaction Type' },

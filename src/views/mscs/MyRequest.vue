@@ -57,7 +57,7 @@ const columns = [
   { key: 'sapSyncAt', label: 'SAP Sync At', format: formatDateTime },
   { key: 'customer', label: 'Customer' },
   { key: 'processOrder', label: 'Process Order' },
-  { key: 'deliveryNumber', label: 'Delivery Number' },
+  { key: 'deliveryOrder', label: 'Delivery Order' },
   { key: 'transportOrder', label: 'Transport Order' },
   { key: 'invoiceNumber', label: 'Invoice Number' },
   { key: 'transactionType', label: 'Transaction Type' },

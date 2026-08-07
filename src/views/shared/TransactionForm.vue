@@ -374,7 +374,7 @@ const sapFields = [
   { key: 'customer', label: 'Customer Name' },
   { key: 'country', label: 'Invoice Country' },
   { key: 'countryCode', label: 'Country Code' },
-  { key: 'deliveryNumber', label: 'Delivery Order' },
+  { key: 'deliveryOrder', label: 'Delivery Order' },
   { key: 'deliveryDate', label: 'DO Entry Date' },
   { key: 'transportOrder', label: 'Transport Order' },
   { key: 'transportEntryDate', label: 'Transport Entry Date' },
