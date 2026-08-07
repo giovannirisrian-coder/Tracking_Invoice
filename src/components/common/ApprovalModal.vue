@@ -53,7 +53,7 @@
             </div>
           </div>
 
-          <div class="form-group">
+          <div v-if="showStandardComment" class="form-group">
             <label class="form-label">
               Comment
               <span v-if="isReject" class="required">*</span>
@@ -64,6 +64,76 @@
               class="form-textarea"
               :placeholder="isReject ? 'Comment is required for rejection...' : 'Optional comment...'"
             />
+          </div>
+
+          <div v-if="showCorrectionItems" class="form-group">
+            <div class="section-header">
+              <div>
+                <label class="form-label">Correction Items <span class="required">*</span></label>
+                <p class="section-caption">List each MSCS document correction required for this rejection.</p>
+              </div>
+              <button type="button" class="icon-btn add-btn" @click="addCorrectionItem">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 5v14"/>
+                  <path d="M5 12h14"/>
+                </svg>
+              </button>
+            </div>
+
+            <div class="correction-list">
+              <div
+                v-for="(item, index) in correctionItems"
+                :key="`correction-${index}`"
+                class="correction-card"
+              >
+                <div class="correction-card-header">
+                  <span>Item {{ index + 1 }}</span>
+                  <button
+                    v-if="correctionItems.length > 1"
+                    type="button"
+                    class="icon-btn delete-btn"
+                    @click="removeCorrectionItem(index)"
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M3 6h18"/>
+                      <path d="M8 6V4h8v2"/>
+                      <path d="M19 6l-1 14H6L5 6"/>
+                      <path d="M10 11v6"/>
+                      <path d="M14 11v6"/>
+                    </svg>
+                  </button>
+                </div>
+
+                <div class="form-grid">
+                  <div class="form-group compact">
+                    <label class="form-label">MSCS Field</label>
+                    <select v-model="item.field" class="form-select">
+                      <option value="">Select field</option>
+                      <option v-for="option in fieldOptions" :key="option" :value="option">
+                        {{ option }}
+                      </option>
+                    </select>
+                  </div>
+
+                  <div class="form-group compact">
+                    <FileUpload
+                      v-model="item.attachment"
+                      label="Attachment"
+                    />
+                  </div>
+                </div>
+
+                <div class="form-group compact">
+                  <label class="form-label">Comment</label>
+                  <textarea
+                    v-model="item.comment"
+                    rows="3"
+                    class="form-textarea"
+                    placeholder="Add specific instructions for this correction item..."
+                  />
+                </div>
+              </div>
+            </div>
           </div>
         </div>
         <div class="modal-footer">
@@ -78,6 +148,12 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
 import { TREASURY2_PIC } from '../../utils/workflow'
+import FileUpload from './FileUpload.vue'
+import {
+  MSCS_CORRECTION_FIELD_OPTIONS,
+  createEmptyCorrectionItem,
+  isCorrectionItemComplete,
+} from '../../utils/rejections'
 
 const props = defineProps({
   show: { type: Boolean, default: false },
@@ -90,6 +166,8 @@ const props = defineProps({
   /** When approving, require non-empty AWB (Treasury II) */
   requireAwb: { type: Boolean, default: false },
   awbNumber: { type: String, default: '' },
+  /** Treasury-only structured shipping doc rejection on transaction form */
+  itemizedShippingDoc: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['close', 'submit'])
@@ -98,13 +176,27 @@ const decision = ref('')
 const comment = ref('')
 const correction = ref('')
 const pic = ref('')
+const correctionItems = ref([createEmptyCorrectionItem()])
+
+const fieldOptions = MSCS_CORRECTION_FIELD_OPTIONS
 
 const isReject = computed(() => decision.value === 'Reject')
+const showCorrectionItems = computed(() =>
+  props.itemizedShippingDoc &&
+  isReject.value &&
+  correction.value === 'Shipping Doc'
+)
+const hasCompleteCorrectionItem = computed(() =>
+  correctionItems.value.some((item) => isCorrectionItemComplete(item))
+)
+const showStandardComment = computed(() => !showCorrectionItems.value)
 
 const isValid = computed(() => {
   if (!decision.value) return false
   if (isReject.value) {
-    if (!comment.value.trim()) return false
+    if (showCorrectionItems.value) {
+      if (!hasCompleteCorrectionItem.value) return false
+    } else if (!comment.value.trim()) return false
     if (props.showCorrection && !correction.value) return false
     if (props.showPic && !pic.value) return false
   } else if (props.requireAwb && !props.awbNumber?.trim()) {
@@ -119,16 +211,35 @@ watch(() => props.show, (val) => {
     comment.value = ''
     correction.value = ''
     pic.value = ''
+    correctionItems.value = [createEmptyCorrectionItem()]
   }
 })
+
+watch(showCorrectionItems, (active) => {
+  if (!active) {
+    correctionItems.value = [createEmptyCorrectionItem()]
+  }
+})
+
+function addCorrectionItem() {
+  correctionItems.value.push(createEmptyCorrectionItem())
+}
+
+function removeCorrectionItem(index) {
+  correctionItems.value.splice(index, 1)
+  if (!correctionItems.value.length) {
+    correctionItems.value = [createEmptyCorrectionItem()]
+  }
+}
 
 function submit() {
   if (!isValid.value) return
   emit('submit', {
     decision: decision.value,
-    comment: comment.value,
+    comment: showCorrectionItems.value ? '' : comment.value,
     correction: correction.value || null,
     pic: pic.value || null,
+    correctionItems: showCorrectionItems.value ? correctionItems.value : [],
   })
 }
 </script>
@@ -148,7 +259,10 @@ function submit() {
   background: white;
   border-radius: 0.75rem;
   width: 100%;
-  max-width: 480px;
+  max-width: 760px;
+  max-height: calc(100vh - 2rem);
+  display: flex;
+  flex-direction: column;
   box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
 }
 .modal-header {
@@ -157,6 +271,7 @@ function submit() {
   align-items: center;
   padding: 1.25rem 1.5rem;
   border-bottom: 1px solid #e5e7eb;
+  flex-shrink: 0;
 }
 .modal-header h3 {
   margin: 0;
@@ -173,6 +288,9 @@ function submit() {
 }
 .modal-body {
   padding: 1.5rem;
+  overflow-y: auto;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 .modal-footer {
   display: flex;
@@ -180,11 +298,15 @@ function submit() {
   gap: 0.75rem;
   padding: 1rem 1.5rem;
   border-top: 1px solid #e5e7eb;
+  flex-shrink: 0;
 }
 .form-group {
   margin-bottom: 1.25rem;
 }
 .form-group:last-child {
+  margin-bottom: 0;
+}
+.compact {
   margin-bottom: 0;
 }
 .form-label {
@@ -193,6 +315,18 @@ function submit() {
   font-weight: 500;
   margin-bottom: 0.5rem;
   color: #374151;
+}
+.section-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.875rem;
+}
+.section-caption {
+  margin: 0.25rem 0 0;
+  font-size: 0.75rem;
+  color: #64748b;
 }
 .required { color: #ef4444; }
 .radio-group {
@@ -223,5 +357,65 @@ function submit() {
   outline: none;
   border-color: #3b82f6;
   box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+}
+.form-select {
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #d1d5db;
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  font-family: inherit;
+  background: #fff;
+}
+.form-select:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+.correction-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+.correction-card {
+  border: 1px solid #dbeafe;
+  background: linear-gradient(180deg, #f8fbff 0%, #ffffff 100%);
+  border-radius: 0.75rem;
+  padding: 1rem;
+}
+.correction-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.875rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: #1e3a8a;
+}
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.5rem;
+  border: 1px solid #dbe2ea;
+  background: #fff;
+  cursor: pointer;
+}
+.icon-btn svg {
+  width: 1rem;
+  height: 1rem;
+}
+.add-btn {
+  color: #2563eb;
+}
+.delete-btn {
+  color: #dc2626;
 }
 </style>

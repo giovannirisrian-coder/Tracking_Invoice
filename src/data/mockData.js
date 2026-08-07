@@ -1480,7 +1480,27 @@ export const mockTransactions = [
       { role: 'SSU', action: 'Approve', subStage: 'SSU I', comment: 'Invoice issued', date: '2025-07-24', userName: 'Dewi Lestari' },
       { role: 'Tax', action: 'Approve', comment: 'Tax documents in order', date: '2025-07-24', userName: 'Eko Prasetyo' },
       { role: 'SSU', action: 'Approve', subStage: 'SSU II', comment: 'Verification complete', date: '2025-07-24', userName: 'Dewi Lestari' },
-      { role: 'Treasury', action: 'Reject', comment: 'Shipping document date mismatch — please upload corrected BOL', correction: 'Shipping Doc', date: '2025-07-24', userName: 'Fitri Handayani' },
+      {
+        role: 'Treasury',
+        action: 'Reject',
+        comment: '',
+        correction: 'Shipping Doc',
+        correctionItems: [
+          {
+            field: 'Bill of Lading',
+            attachment: 'markup_bol_semen.pdf',
+            comment: 'Bill of Lading date does not match the transport entry date. Please upload the corrected version.',
+          },
+          {
+            field: 'Calculation',
+            attachment: 'calc_note_semen.xlsx',
+            comment: 'Recheck the shipment reference used in the treasury calculation sheet.',
+          },
+        ],
+        assignedTo: 'MSCS',
+        date: '2025-07-24',
+        userName: 'Fitri Handayani',
+      },
     ],
   }),
   // ── Rejected → SSU I (Treasury — Commercial Invoice correction) ──

@@ -15,6 +15,7 @@ import {
   isSSUReadOnlyStage,
   isTreasuryRole,
 } from '../utils/workflow'
+import { normalizeCorrectionItems } from '../utils/rejections'
 
 function getSSUSubStageLabel(tx) {
   const stage = tx.workflowStage
@@ -118,7 +119,7 @@ export const useTransactionsStore = defineStore('transactions', () => {
     return result
   }
 
-  function processApproval(id, { role, decision, comment, correction, pic, userName = null }) {
+  function processApproval(id, { role, decision, comment, correction, pic, correctionItems, userName = null }) {
     const tx = getById(id)
     if (!tx) return null
 
@@ -129,6 +130,7 @@ export const useTransactionsStore = defineStore('transactions', () => {
       date: new Date().toISOString().split('T')[0],
       correction: correction || null,
       pic: pic || null,
+      correctionItems: normalizeCorrectionItems(correctionItems),
       subStage: getHistorySubStage(tx, role),
       userName,
     }
@@ -150,6 +152,9 @@ export const useTransactionsStore = defineStore('transactions', () => {
 
       const approverKey = role === 'SSU' ? getSSUApproverKey(tx) : mapApproverRoleToKey(role, tx)
       const reviewResult = handleNeedReview(tx, approverKey, correction)
+      historyEntry.assignedTo =
+        pic ||
+        (reviewResult.workflowStage === WORKFLOW_STAGES.SSU1 ? 'SSU' : 'MSCS')
       const reviewUpdates = {
         ...reviewResult,
         approvalHistory,

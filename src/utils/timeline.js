@@ -8,6 +8,7 @@ import {
   APPROVER_KEYS,
 } from './workflow'
 import { mockUsers } from '../data/mockData'
+import { getTimelineRejectionSummary } from './rejections'
 
 export const STEP_STATUS = {
   SUBMITTED: 'Submitted',
@@ -64,7 +65,9 @@ function historyEntryToStep(entry) {
     roleLabel: formatRoleDisplay(entry.role, subStage),
     userName: entry.userName || getUserForRole(entry.role),
     timestamp: entry.date,
-    comment: entry.comment || null,
+    comment: entry.action === 'Reject'
+      ? getTimelineRejectionSummary(entry)
+      : (entry.comment || null),
     state: entry.action === 'Reject' ? 'rejected' : 'completed',
   }
 }

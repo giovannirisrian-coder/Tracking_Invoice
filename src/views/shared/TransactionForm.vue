@@ -12,6 +12,14 @@
       <WorkflowStepper :transaction="transaction" />
 
       <div v-if="hasFormActions" class="form-actions">
+        <button
+          v-if="showRejectionReasonButton"
+          type="button"
+          class="btn btn-secondary"
+          @click="showLatestRejectionModal = true"
+        >
+          Rejection Reason
+        </button>
         <template v-if="isMSCS">
           <button
             v-if="showSaveAsDraft"
@@ -168,8 +176,17 @@
       :show-pic="isTreasury2Stage"
       :require-awb="isTreasury2Stage"
       :awb-number="form.awbNumber || ''"
+      :itemized-shipping-doc="isInitialTreasuryStage"
       @close="showModal = false"
       @submit="handleApproval"
+    />
+
+    <RejectionHistoryModal
+      :show="showLatestRejectionModal"
+      title="Latest Rejection Reason"
+      kicker="Current Context"
+      :entries="latestRejection ? [latestRejection] : []"
+      @close="showLatestRejectionModal = false"
     />
   </div>
   <div v-else class="not-found">
@@ -187,6 +204,7 @@ import StatusBadge from '../../components/common/StatusBadge.vue'
 import WorkflowStepper from '../../components/common/WorkflowStepper.vue'
 import FileUpload from '../../components/common/FileUpload.vue'
 import ApprovalModal from '../../components/common/ApprovalModal.vue'
+import RejectionHistoryModal from '../../components/common/RejectionHistoryModal.vue'
 import { formatNumber, formatDate } from '../../utils/formatters'
 import {
   deriveTransactionType,
@@ -199,15 +217,21 @@ import {
   isTreasuryRole,
 } from '../../utils/workflow'
 import { toastSuccess, toastError, toastMessages } from '../../utils/toast'
+import { getLatestRejection } from '../../utils/rejections'
 
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 const txStore = useTransactionsStore()
 const showModal = ref(false)
+const showLatestRejectionModal = ref(false)
 const showAwbValidation = ref(false)
 
 const transaction = computed(() => txStore.getById(route.params.id))
+const latestRejection = computed(() => getLatestRejection(transaction.value))
+const showRejectionReasonButton = computed(() =>
+  !!latestRejection.value && transaction.value?.status === STATUSES.NEED_REVIEW
+)
 
 const form = ref({})
 
@@ -518,7 +542,7 @@ function submitAndAdvance() {
   router.push('/my-approval')
 }
 
-function handleApproval({ decision, comment, correction, pic }) {
+function handleApproval({ decision, comment, correction, pic, correctionItems }) {
   if (!transaction.value) {
     toastError(toastMessages.submitFailed)
     return
@@ -537,6 +561,7 @@ function handleApproval({ decision, comment, correction, pic }) {
     comment,
     correction,
     pic,
+    correctionItems,
     userName: auth.currentUser?.name,
   })
   if (!result) {

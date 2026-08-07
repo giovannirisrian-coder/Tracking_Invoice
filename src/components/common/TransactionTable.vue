@@ -89,6 +89,16 @@
                   >
                     <svg viewBox="0 0 20 20" fill="currentColor"><path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z"/></svg>
                   </button>
+                  <button
+                    v-if="showHistoryAction && hasRejectedHistory(row)"
+                    class="action-btn history"
+                    title="View Rejection History"
+                    @click="$emit('history', row)"
+                  >
+                    <svg viewBox="0 0 20 20" fill="currentColor">
+                      <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.5 2.5a1 1 0 001.414-1.414L11 9.586V6z" clip-rule="evenodd"/>
+                    </svg>
+                  </button>
                 </td>
               </tr>
               <tr v-if="isExpanded(row.id)" class="timeline-row">
@@ -128,6 +138,7 @@ import { usePagination } from '../../composables/usePagination'
 import { getCurrentTeam } from '../../utils/workflow'
 import { exportToExcel, exportToPdf } from '../../utils/exportFile'
 import { toastSuccess, toastError } from '../../utils/toast'
+import { hasRejectedHistory } from '../../utils/rejections'
 
 const defaultColumns = [
   { key: 'salesOrder', label: 'Sales Order' },
@@ -149,9 +160,10 @@ const props = defineProps({
   statusOptions: { type: Array, default: null },
   columns: { type: Array, default: null },
   exportConfig: { type: Object, default: null },
+  showHistoryAction: { type: Boolean, default: false },
 })
 
-defineEmits(['view', 'edit'])
+defineEmits(['view', 'edit', 'history'])
 
 const search = ref('')
 const statusFilter = ref('')
@@ -418,4 +430,6 @@ function toggleExpand(id) {
 .action-btn.view:hover { background: #dbeafe; }
 .action-btn.edit { background: #f0fdf4; color: #16a34a; }
 .action-btn.edit:hover { background: #dcfce7; }
+.action-btn.history { background: #fff7ed; color: #c2410c; }
+.action-btn.history:hover { background: #ffedd5; }
 </style>

@@ -4,17 +4,27 @@
     :edit-checker="canEdit"
     :status-resolver="auth.isViewer ? null : resolveStatus"
     :status-options="statusOptions"
+    :show-history-action="true"
     @view="goToDetail"
     @edit="goToEdit"
+    @history="openHistory"
+  />
+
+  <RejectionHistoryModal
+    :show="showHistoryModal"
+    :title="historyTitle"
+    :entries="selectedHistory"
+    @close="showHistoryModal = false"
   />
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../../stores/auth'
 import { useTransactionsStore } from '../../stores/transactions'
 import TransactionTable from '../../components/common/TransactionTable.vue'
+import RejectionHistoryModal from '../../components/common/RejectionHistoryModal.vue'
 import {
   canRoleEdit,
   getMyApprovalDisplayStatus,
@@ -24,10 +34,13 @@ import {
   isSalesRole,
   isTreasuryRole,
 } from '../../utils/workflow'
+import { getRejectionHistory } from '../../utils/rejections'
 
 const router = useRouter()
 const auth = useAuthStore()
 const txStore = useTransactionsStore()
+const showHistoryModal = ref(false)
+const selectedRow = ref(null)
 
 const approvalStatusOptions = [
   STATUSES.NEED_APPROVAL,
@@ -46,6 +59,10 @@ const viewerStatusOptions = [
 
 const statusOptions = computed(() =>
   auth.isViewer ? viewerStatusOptions : approvalStatusOptions
+)
+const selectedHistory = computed(() => getRejectionHistory(selectedRow.value))
+const historyTitle = computed(() =>
+  selectedRow.value ? `Rejection History - ${selectedRow.value.salesOrder}` : 'Rejection History'
 )
 
 function resolveStatus(row) {
@@ -96,5 +113,10 @@ function goToDetail(row) {
 
 function goToEdit(row) {
   router.push(`/transaction/${row.id}/edit`)
+}
+
+function openHistory(row) {
+  selectedRow.value = row
+  showHistoryModal.value = true
 }
 </script>
