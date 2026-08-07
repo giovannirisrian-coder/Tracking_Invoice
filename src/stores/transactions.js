@@ -134,6 +134,14 @@ export const useTransactionsStore = defineStore('transactions', () => {
       subStage: getHistorySubStage(tx, role),
       userName,
     }
+    // Capture SSU I manual invoice number for downstream Tax / Treasury audit trail
+    if (
+      role === 'SSU' &&
+      tx.workflowStage === WORKFLOW_STAGES.SSU1 &&
+      tx.ssuInvoiceNumber
+    ) {
+      historyEntry.invoiceNumber = tx.ssuInvoiceNumber
+    }
     const approvalHistory = [...(tx.approvalHistory || []), historyEntry]
 
     if (decision === 'Reject') {

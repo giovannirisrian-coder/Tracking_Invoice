@@ -112,13 +112,28 @@
         </div>
       </section>
 
-      <!-- SSU Data (Read-only — populated from external system) -->
+      <!-- SSU Data (SAP-synced fields are read-only; Invoice Number editable at SSU I) -->
       <section v-if="showSSU1Section" class="form-section">
-        <h3>SSU Data <span class="readonly-tag">Read-only</span></h3>
+        <h3>
+          SSU Data
+          <span v-if="!canEditSSU1" class="readonly-tag">Read-only</span>
+        </h3>
         <div class="form-grid">
           <div v-for="field in ssuFields" :key="field.key" class="form-field">
             <label>{{ field.label }}</label>
-            <input :value="formatSsuField(field.key)" readonly class="form-input readonly" />
+            <input
+              v-if="field.editable && canEditSSU1"
+              v-model="form[field.key]"
+              type="text"
+              class="form-input"
+              placeholder="Enter invoice number"
+            />
+            <input
+              v-else
+              :value="formatSsuField(field.key)"
+              readonly
+              class="form-input readonly"
+            />
           </div>
         </div>
       </section>
@@ -442,7 +457,8 @@ watch(transaction, (tx) => {
 }, { immediate: true })
 
 const ssuFields = [
-  { key: 'invoiceNumber', label: 'Invoice Number' },
+  { key: 'ssuInvoiceNumber', label: 'Invoice Number', editable: true },
+  { key: 'invoiceNumber', label: 'Invoice Number (SAP)' },
   { key: 'invoiceDate', label: 'Invoice Date' },
   { key: 'invoiceEntryDate', label: 'Invoice Entry Date' },
   { key: 'currency', label: 'Currency' },
@@ -470,6 +486,7 @@ function getFormData() {
   return {
     files: normalizeFiles(form.value.files),
     invoiceNumber: form.value.invoiceNumber,
+    ssuInvoiceNumber: form.value.ssuInvoiceNumber ?? '',
     invoiceDate: form.value.invoiceDate,
     currency: form.value.currency,
     transactionType: deriveTransactionType(form.value.countryCode),

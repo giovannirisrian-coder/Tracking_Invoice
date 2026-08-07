@@ -68,6 +68,7 @@ function historyEntryToStep(entry) {
     comment: entry.action === 'Reject'
       ? getTimelineRejectionSummary(entry)
       : (entry.comment || null),
+    invoiceNumber: entry.invoiceNumber || null,
     state: entry.action === 'Reject' ? 'rejected' : 'completed',
   }
 }

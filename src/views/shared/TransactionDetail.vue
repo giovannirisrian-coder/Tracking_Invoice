@@ -245,7 +245,8 @@ function formatFileAttachment(value) {
 }
 
 const ssu1Fields = [
-  { key: 'invoiceNumber', label: 'Invoice Number' },
+  { key: 'ssuInvoiceNumber', label: 'Invoice Number' },
+  { key: 'invoiceNumber', label: 'Invoice Number (SAP)' },
   { key: 'invoiceDate', label: 'Invoice Date' },
   { key: 'invoiceEntryDate', label: 'Invoice Entry Date' },
   { key: 'currency', label: 'Currency' },
