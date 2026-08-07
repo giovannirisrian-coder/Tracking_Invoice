@@ -87,11 +87,12 @@ export function getRejectionHistory(transaction) {
       reason: getRejectionReason(entry),
       attachments: getRejectionAttachments(entry),
     }))
+    .reverse()
 }
 
 export function getLatestRejection(transaction) {
   const history = getRejectionHistory(transaction)
-  return history.length ? history[history.length - 1] : null
+  return history.length ? history[0] : null
 }
 
 export function getTimelineRejectionSummary(entry) {
