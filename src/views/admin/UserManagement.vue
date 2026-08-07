@@ -70,19 +70,19 @@
         <table class="data-table">
         <thead>
           <tr>
+            <th>Employee ID</th>
             <th>Name</th>
+            <th>Dept</th>
             <th>Email</th>
             <th>Role</th>
-            <th>Department</th>
-            <th>Employee ID</th>
             <th>Status</th>
-            <th>Active At</th>
-            <th>Inactive At</th>
+            <th>Last IP Address</th>
             <th>View Dashboard</th>
             <th>Export Dashboard</th>
+            <th>Active At</th>
+            <th>Inactive At</th>
             <th>Last Login</th>
             <th>Last Activity</th>
-            <th>Last IP Address</th>
             <th>Created By</th>
             <th>Created At</th>
             <th>Updated By</th>
@@ -95,18 +95,17 @@
             <td colspan="18" class="empty-row">No users found</td>
           </tr>
           <tr v-for="user in paginatedUsers" :key="user.id">
+            <td>{{ user.employeeId || '—' }}</td>
             <td>{{ user.name }}</td>
+            <td>{{ user.role === 'Super Admin' ? '—' : (user.department || '—') }}</td>
             <td>{{ user.email }}</td>
             <td><span class="role-badge">{{ user.role }}</span></td>
-            <td>{{ user.role === 'Super Admin' ? '—' : (user.department || '—') }}</td>
-            <td>{{ user.employeeId || '—' }}</td>
             <td>
               <span class="user-status-badge" :class="user.status === 'Active' ? 'active' : 'inactive'">
                 {{ user.status }}
               </span>
             </td>
-            <td class="datetime-cell">{{ formatDateTime(user.activeAt) }}</td>
-            <td class="datetime-cell">{{ formatDateTime(user.inactiveAt) }}</td>
+            <td class="ip-address-cell">{{ user.lastIpAddress || '—' }}</td>
             <td>
               <span class="flag-badge" :class="user.viewDashboard !== false ? 'yes' : 'no'">
                 {{ user.viewDashboard !== false ? 'Yes' : 'No' }}
@@ -117,9 +116,10 @@
                 {{ user.exportDashboard ? 'Yes' : 'No' }}
               </span>
             </td>
+            <td class="datetime-cell">{{ formatDateTime(user.activeAt) }}</td>
+            <td class="datetime-cell">{{ formatDateTime(user.inactiveAt) }}</td>
             <td class="datetime-cell">{{ formatDateTime(user.lastLogin) }}</td>
             <td class="activity-cell">{{ user.lastActivity || '—' }}</td>
-            <td class="ip-address-cell">{{ user.lastIpAddress || '—' }}</td>
             <td>{{ user.createdBy || '—' }}</td>
             <td class="datetime-cell">{{ formatDateTime(user.createdAt) }}</td>
             <td>{{ user.updatedBy || '—' }}</td>
@@ -357,18 +357,17 @@ const {
 } = usePagination(filteredUsers)
 
 const exportHeaders = [
+  { key: 'employeeId', label: 'Employee ID' },
   { key: 'name', label: 'Name' },
-  { key: 'email', label: 'Email' },
-  { key: 'role', label: 'Role' },
   {
     key: 'department',
-    label: 'Department',
+    label: 'Dept',
     value: (u) => (u.role === 'Super Admin' ? '' : (u.department || '')),
   },
-  { key: 'employeeId', label: 'Employee ID' },
+  { key: 'email', label: 'Email' },
+  { key: 'role', label: 'Role' },
   { key: 'status', label: 'Status' },
-  { key: 'activeAt', label: 'Active At', value: (u) => formatDateTime(u.activeAt) },
-  { key: 'inactiveAt', label: 'Inactive At', value: (u) => formatDateTime(u.inactiveAt) },
+  { key: 'lastIpAddress', label: 'Last IP Address', value: (u) => u.lastIpAddress || '—' },
   {
     key: 'viewDashboard',
     label: 'View Dashboard',
@@ -379,9 +378,10 @@ const exportHeaders = [
     label: 'Export Dashboard',
     value: (u) => formatYesNo(!!u.exportDashboard && u.viewDashboard !== false),
   },
+  { key: 'activeAt', label: 'Active At', value: (u) => formatDateTime(u.activeAt) },
+  { key: 'inactiveAt', label: 'Inactive At', value: (u) => formatDateTime(u.inactiveAt) },
   { key: 'lastLogin', label: 'Last Login', value: (u) => formatDateTime(u.lastLogin) },
   { key: 'lastActivity', label: 'Last Activity', value: (u) => u.lastActivity || '—' },
-  { key: 'lastIpAddress', label: 'Last IP Address', value: (u) => u.lastIpAddress || '—' },
   { key: 'createdBy', label: 'Created By', value: (u) => u.createdBy || '—' },
   { key: 'createdAt', label: 'Created At', value: (u) => formatDateTime(u.createdAt) },
   { key: 'updatedBy', label: 'Updated By', value: (u) => u.updatedBy || '—' },
