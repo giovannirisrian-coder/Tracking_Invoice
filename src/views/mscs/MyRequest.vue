@@ -30,6 +30,7 @@ import RejectionHistoryModal from '../../components/common/RejectionHistoryModal
 import {
   canMSEdit,
   canRoleActOnTransaction,
+  getCompletedDate,
   getMyApprovalDisplayStatus,
   STATUSES,
 } from '../../utils/workflow'
@@ -46,23 +47,33 @@ const transactions = computed(() => txStore.transactions)
 const statusOptions = [
   STATUSES.NEW,
   STATUSES.DRAFT,
-  STATUSES.NEED_APPROVAL,
   STATUSES.ON_APPROVAL,
-  STATUSES.NEED_REVIEW,
   STATUSES.COMPLETED,
+  STATUSES.NEED_REVIEW,
 ]
 const columns = [
-  { key: 'salesOrder', label: 'Sales Order' },
-  { key: 'giDate', label: 'GI Date', format: formatDate },
-  { key: 'sapSyncAt', label: 'SAP Sync At', format: formatDateTime },
-  { key: 'customer', label: 'Customer' },
-  { key: 'processOrder', label: 'Process Order' },
+  { key: 'month', label: 'Month' },
+  { key: 'salesOrder', label: 'Sales Order No.' },
+  { key: 'orderDate', label: 'SO Entry Date', format: formatDate },
+  { key: 'sapSyncAt', label: 'SAP Sync Date', format: formatDateTime },
   { key: 'deliveryOrder', label: 'Delivery Order' },
-  { key: 'transportOrder', label: 'Transport Order' },
-  { key: 'invoiceNumber', label: 'Invoice Number' },
-  { key: 'transactionType', label: 'Transaction Type' },
+  { key: 'customer', label: 'Cust. Name' },
+  { key: 'incoterms', label: 'Incoterms' },
+  { key: 'country', label: 'Invoice Country' },
+  { key: 'invoiceNumber', label: 'Invoice No.' },
+  { key: 'vesselName', label: 'Vessel Name' },
+  { key: 'billOfLoadingDate', label: 'B/L Date', format: formatDate },
   { key: 'status', label: 'Status' },
-  { key: 'currentTeam', label: 'Current Team' },
+  {
+    key: 'completedDate',
+    label: 'Completed Date',
+    value: (row) => {
+      const date = getCompletedDate(row)
+      if (!date) return '-'
+      return String(date).includes('T') ? formatDateTime(date) : formatDate(date)
+    },
+  },
+  { key: 'currentTeam', label: 'Current PIC' },
 ]
 const exportConfig = {
   title: 'MSCS My Request',

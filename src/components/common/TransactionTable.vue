@@ -192,10 +192,17 @@ const filteredRows = computed(() => {
     const q = search.value.toLowerCase()
     result = result.filter((r) =>
       columns.value.some((col) => {
-        let val = r[col.key]
-        if (col.key === 'status') val = getDisplayStatus(r)
-        if (col.key === 'currentTeam') val = getCurrentTeam(r)
-        if (col.format) val = col.format(val, r)
+        let val
+        if (typeof col.value === 'function') {
+          val = col.value(r)
+        } else if (col.key === 'status') {
+          val = getDisplayStatus(r)
+        } else if (col.key === 'currentTeam') {
+          val = getCurrentTeam(r)
+        } else {
+          val = r[col.key]
+          if (col.format) val = col.format(val, r)
+        }
         return val && String(val).toLowerCase().includes(q)
       })
     )
@@ -220,6 +227,10 @@ const {
 } = usePagination(filteredRows)
 
 function formatCell(row, col) {
+  if (typeof col.value === 'function') {
+    const computed = col.value(row)
+    return computed == null || computed === '' ? '-' : computed
+  }
   const val = row[col.key]
   if (val == null || val === '') return '-'
   if (col.format) return col.format(val, row)

@@ -5,14 +5,24 @@ import {
   deriveTransactionType,
 } from '../utils/workflow'
 
+function monthFromOrderDate(orderDate) {
+  if (!orderDate || typeof orderDate !== 'string') return null
+  const match = /^(\d{4})-(\d{2})/.exec(orderDate)
+  if (!match) return null
+  const month = Number(match[2])
+  return month >= 1 && month <= 12 ? month : null
+}
+
 export function createTransaction(overrides = {}) {
   const countryCode = overrides.countryCode ?? 'ID'
   const createdAt = overrides.createdAt ?? new Date().toISOString()
   const invoiceDate = overrides.invoiceDate ?? ''
+  const orderDate = overrides.orderDate ?? ''
   return {
     id: overrides.id ?? crypto.randomUUID(),
+    month: overrides.month ?? monthFromOrderDate(orderDate) ?? null,
     salesOrder: overrides.salesOrder ?? '',
-    orderDate: overrides.orderDate ?? '',
+    orderDate,
     salesOrderValue: overrides.salesOrderValue ?? 0,
     customer: overrides.customer ?? '',
     processOrder: overrides.processOrder ?? '',

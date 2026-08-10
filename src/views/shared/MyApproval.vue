@@ -1,6 +1,7 @@
 <template>
   <TransactionTable
     :rows="filteredTransactions"
+    :columns="columns"
     :edit-checker="canEdit"
     :status-resolver="auth.isViewer ? null : resolveStatus"
     :status-options="statusOptions"
@@ -27,6 +28,7 @@ import TransactionTable from '../../components/common/TransactionTable.vue'
 import RejectionHistoryModal from '../../components/common/RejectionHistoryModal.vue'
 import {
   canRoleEdit,
+  getCompletedDate,
   getMyApprovalDisplayStatus,
   STATUSES,
   WORKFLOW_STAGES,
@@ -34,6 +36,7 @@ import {
   isSalesRole,
   isTreasuryRole,
 } from '../../utils/workflow'
+import { formatDate, formatDateTime } from '../../utils/formatters'
 import { getRejectionHistory } from '../../utils/rejections'
 
 const router = useRouter()
@@ -60,6 +63,32 @@ const viewerStatusOptions = [
 const statusOptions = computed(() =>
   auth.isViewer ? viewerStatusOptions : approvalStatusOptions
 )
+
+const columns = [
+  { key: 'month', label: 'Month' },
+  { key: 'salesOrder', label: 'Sales Order No.' },
+  { key: 'orderDate', label: 'SO Entry Date', format: formatDate },
+  { key: 'sapSyncAt', label: 'SAP Sync Date', format: formatDateTime },
+  { key: 'deliveryOrder', label: 'Delivery Order' },
+  { key: 'customer', label: 'Cust. Name' },
+  { key: 'incoterms', label: 'Incoterms' },
+  { key: 'country', label: 'Invoice Country' },
+  { key: 'invoiceNumber', label: 'Invoice No.' },
+  { key: 'vesselName', label: 'Vessel Name' },
+  { key: 'billOfLoadingDate', label: 'B/L Date', format: formatDate },
+  { key: 'status', label: 'Status' },
+  {
+    key: 'completedDate',
+    label: 'Completed Date',
+    value: (row) => {
+      const date = getCompletedDate(row)
+      if (!date) return '-'
+      return String(date).includes('T') ? formatDateTime(date) : formatDate(date)
+    },
+  },
+  { key: 'currentTeam', label: 'Current PIC' },
+]
+
 const selectedHistory = computed(() => getRejectionHistory(selectedRow.value))
 const historyTitle = computed(() =>
   selectedRow.value ? `Rejection History - ${selectedRow.value.salesOrder}` : 'Rejection History'

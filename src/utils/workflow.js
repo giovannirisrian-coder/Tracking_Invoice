@@ -361,6 +361,23 @@ export function getCurrentTeam(transaction) {
   return stageTeams[workflowStage] || ''
 }
 
+/**
+ * Archive completion timestamp — only when status is Completed.
+ * Prefers an explicit Completed history entry, then the final approval that reached Archive.
+ */
+export function getCompletedDate(transaction) {
+  if (!transaction || transaction.status !== STATUSES.COMPLETED) return null
+
+  const history = transaction.approvalHistory || []
+  const completedEntry = [...history].reverse().find((entry) => entry.action === 'Completed')
+  if (completedEntry?.date) return completedEntry.date
+
+  const lastEntry = history[history.length - 1]
+  if (lastEntry?.date) return lastEntry.date
+
+  return transaction.updatedAt || transaction.completedAt || null
+}
+
 function formatRole(role) {
   const map = {
     [APPROVER_KEYS.SALES]: DEPT_SALES,

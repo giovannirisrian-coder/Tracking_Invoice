@@ -384,6 +384,7 @@ const hasFormActions = computed(() =>
 )
 
 const sapFields = [
+  { key: 'month', label: 'Month' },
   { key: 'salesOrder', label: 'Sales Order' },
   { key: 'orderDate', label: 'Sales Order Entry Date' },
   { key: 'customer', label: 'Customer Name' },
