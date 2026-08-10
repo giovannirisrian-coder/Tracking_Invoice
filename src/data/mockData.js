@@ -13,11 +13,17 @@ function monthFromOrderDate(orderDate) {
   return month >= 1 && month <= 12 ? month : null
 }
 
+/** SAP-simulated printed date: same day as invoice entry when available. */
+function simulatePrintedDate(invoiceEntryDate, invoiceDate) {
+  return invoiceEntryDate || invoiceDate || ''
+}
+
 export function createTransaction(overrides = {}) {
   const countryCode = overrides.countryCode ?? 'ID'
   const createdAt = overrides.createdAt ?? new Date().toISOString()
   const invoiceDate = overrides.invoiceDate ?? ''
   const orderDate = overrides.orderDate ?? ''
+  const invoiceEntryDate = overrides.invoiceEntryDate ?? invoiceDate
   return {
     id: overrides.id ?? crypto.randomUUID(),
     month: overrides.month ?? monthFromOrderDate(orderDate) ?? null,
@@ -57,7 +63,8 @@ export function createTransaction(overrides = {}) {
     invoiceNumber: overrides.invoiceNumber ?? '',
     ssuInvoiceNumber: overrides.ssuInvoiceNumber ?? '',
     invoiceDate,
-    invoiceEntryDate: overrides.invoiceEntryDate ?? invoiceDate,
+    invoiceEntryDate,
+    printedDate: overrides.printedDate ?? simulatePrintedDate(invoiceEntryDate, invoiceDate),
     currency: overrides.currency ?? 'IDR',
     transactionType: deriveTransactionType(countryCode),
     invoiceValue: overrides.invoiceValue ?? 0,
@@ -391,6 +398,7 @@ const sapSsuExtrasById = {
     grEntryDate: '2025-06-15',
     grPostingDate: '2025-06-15',
     invoiceEntryDate: '2025-06-15',
+    printedDate: '2025-06-15',
   },
   t5: {
     transportEntryDate: '2025-06-16',
@@ -406,6 +414,7 @@ const sapSsuExtrasById = {
     grEntryDate: '2025-06-18',
     grPostingDate: '2025-06-18',
     invoiceEntryDate: '2025-06-18',
+    printedDate: '2025-06-19',
   },
   t6: {
     transportEntryDate: '2025-06-18',
@@ -1921,7 +1930,11 @@ export const mockTransactions = [
       { role: 'Tax', action: 'Reject', comment: 'Withholding tax classification incorrect — please revise invoice tax treatment and resubmit', date: '2025-08-22', userName: 'Eko Prasetyo' },
     ],
   }),
-].map((tx) => ({
-  ...tx,
-  ...(sapSsuExtrasById[tx.id] || {}),
-}))
+].map((tx) => {
+  const extras = sapSsuExtrasById[tx.id] || {}
+  const merged = { ...tx, ...extras }
+  // Prefer explicit mock override; otherwise simulate from SAP invoice dates after extras merge
+  merged.printedDate =
+    extras.printedDate ?? simulatePrintedDate(merged.invoiceEntryDate, merged.invoiceDate)
+  return merged
+})

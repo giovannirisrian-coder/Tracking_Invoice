@@ -112,7 +112,7 @@
         </div>
       </section>
 
-      <!-- SSU Data (SAP-synced fields are read-only; Invoice Number editable at SSU I) -->
+      <!-- SSU Data (SAP-synced fields are read-only; Invoice No. editable at SSU I) -->
       <section v-if="showSSU1Section" class="form-section">
         <h3>
           SSU Data
@@ -383,29 +383,27 @@ const hasFormActions = computed(() =>
   )
 )
 
+// Hidden from UI (data retained): countryCode, unit, shipmentCode
 const sapFields = [
   { key: 'month', label: 'Month' },
-  { key: 'salesOrder', label: 'Sales Order' },
-  { key: 'orderDate', label: 'Sales Order Entry Date' },
-  { key: 'customer', label: 'Customer Name' },
-  { key: 'country', label: 'Invoice Country' },
-  { key: 'countryCode', label: 'Country Code' },
+  { key: 'salesOrder', label: 'Sales Order No.' },
+  { key: 'orderDate', label: 'SO Entry Date' },
   { key: 'deliveryOrder', label: 'Delivery Order' },
   { key: 'deliveryDate', label: 'DO Entry Date' },
   { key: 'transportOrder', label: 'Transport Order' },
   { key: 'transportEntryDate', label: 'Transport Entry Date' },
-  { key: 'billOfLoadingDate', label: 'B/L Date' },
-  { key: 'blQuantity', label: 'B/L Quantity' },
-  { key: 'unit', label: 'Unit' },
-  { key: 'brand', label: 'Brand' },
-  { key: 'vesselName', label: 'Vessel Name' },
+  { key: 'customer', label: 'Cust. Name' },
+  { key: 'country', label: 'Invoice Country' },
   { key: 'incoterms', label: 'Incoterms' },
-  { key: 'shipmentCode', label: 'Shipment Code' },
-  { key: 'contractNumber', label: 'Contract Number' },
+  { key: 'vesselName', label: 'Vessel Name' },
+  { key: 'brand', label: 'Brand' },
+  { key: 'billOfLoadingDate', label: 'B/L Date' },
+  { key: 'blQuantity', label: 'B/L Qty' },
+  { key: 'contractNumber', label: 'Contract No.' },
   { key: 'contractDocDate', label: 'Contract Doc Date' },
-  { key: 'giEntryDate', label: 'GI Entry Date' },
   { key: 'grEntryDate', label: 'GR Entry Date' },
   { key: 'grPostingDate', label: 'GR Posting Date' },
+  { key: 'giEntryDate', label: 'GI Entry Date' },
 ]
 
 const REQUIRED_MSCS_FILES = ['calculation', 'billOfLading']
@@ -457,14 +455,14 @@ watch(transaction, (tx) => {
   }
 }, { immediate: true })
 
+// Hidden from UI (data retained): invoiceDate, transactionType
 const ssuFields = [
-  { key: 'ssuInvoiceNumber', label: 'Invoice Number', editable: true },
-  { key: 'invoiceNumber', label: 'Invoice Number (SAP)' },
-  { key: 'invoiceDate', label: 'Invoice Date' },
+  { key: 'ssuInvoiceNumber', label: 'Invoice No.', editable: true },
+  { key: 'invoiceNumber', label: 'Invoice No. (SAP)' },
   { key: 'invoiceEntryDate', label: 'Invoice Entry Date' },
+  { key: 'printedDate', label: 'Printed Date' },
+  { key: 'invoiceValue', label: 'Inv. Amount' },
   { key: 'currency', label: 'Currency' },
-  { key: 'transactionType', label: 'Transaction Type' },
-  { key: 'invoiceValue', label: 'Invoice Amount' },
 ]
 
 function formatSapField(key) {
