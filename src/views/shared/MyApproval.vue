@@ -76,6 +76,7 @@ const columns = [
   { key: 'invoiceNumber', label: 'Invoice No.' },
   { key: 'vesselName', label: 'Vessel Name' },
   { key: 'billOfLoadingDate', label: 'B/L Date', format: formatDate },
+  { key: 'invoiceEntryDate', label: 'Invoice Entry Date', format: formatDate },
   { key: 'status', label: 'Status' },
   {
     key: 'completedDate',
