@@ -27,12 +27,12 @@
             <table class="data-table">
               <thead>
                 <tr>
-                  <th>Invoice No</th>
+                  <th>Invoice</th>
                   <th>Customer</th>
-                  <th>Amount</th>
+                  <th>Invoice Amount</th>
                   <th>Status</th>
-                  <th>Current Team</th>
-                  <th>Aging</th>
+                  <th>Current PIC</th>
+                  <th>Stage Aging</th>
                   <th></th>
                 </tr>
               </thead>
@@ -111,9 +111,9 @@ watch(
 )
 
 function agingClass(days) {
-  if (days > 60) return 'aging-critical'
-  if (days > 30) return 'aging-warning'
-  if (days > 0) return 'aging-mild'
+  if (days > 10) return 'aging-critical'
+  if (days > 5) return 'aging-warning'
+  if (days > 2) return 'aging-mild'
   return 'aging-ok'
 }
 </script>

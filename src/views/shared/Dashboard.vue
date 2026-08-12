@@ -69,15 +69,6 @@
         </select>
       </div>
       <div class="filter-group">
-        <label class="filter-label">Aging Bucket</label>
-        <select v-model="filters.agingBucket" class="filter-select">
-          <option value="">All Buckets</option>
-          <option v-for="b in filterOptions.agingBuckets" :key="b.key" :value="b.key">
-            {{ b.label }}
-          </option>
-        </select>
-      </div>
-      <div class="filter-group">
         <label class="filter-label">PIC</label>
         <select v-model="filters.pic" class="filter-select">
           <option value="">All PIC</option>
@@ -107,7 +98,7 @@
         <div class="kpi-content">
           <span class="kpi-label">{{ kpi.label }}</span>
           <span class="kpi-value">{{ kpi.value }}</span>
-          <span v-if="kpi.sub" class="kpi-sub">{{ kpi.sub }}</span>
+          <span v-if="kpi.sub" class="kpi-sub" :title="kpi.sub">{{ kpi.sub }}</span>
         </div>
       </div>
     </section>
@@ -115,6 +106,9 @@
     <!-- Processing Pipeline -->
     <section class="card pipeline-card">
       <h2 class="section-title">Invoice Processing Pipeline</h2>
+      <p class="section-subtitle">
+        SO Entry Date is the lag from SAP sales-order entry until MSCS first submission
+      </p>
       <div class="pipeline">
         <template v-for="(stage, idx) in metrics.pipeline" :key="stage.key">
           <div
@@ -145,7 +139,7 @@
     <section class="card activity-card">
       <h2 class="section-title">Average Processing Time per Activity</h2>
       <p class="section-subtitle">
-        Mean dwell time between departmental handoffs (from Workflow Tracking Invoice history)
+        Mean calendar-day dwell between departmental handoffs, starting from SO Entry Date → MSCS
       </p>
       <div class="handoff-grid">
         <div
@@ -170,40 +164,21 @@
       </div>
     </section>
 
-    <!-- Trend + Status Charts -->
+    <!-- Invoice Trend: Value and Volume as separate charts -->
     <section class="charts-grid charts-grid-2">
       <div class="card chart-card trend-card">
-        <h2 class="section-title">Invoice Trend per Month</h2>
-        <div class="trend-legend">
-          <span class="legend-item"><i class="legend-swatch volume"></i> Volume</span>
-          <span class="legend-item"><i class="legend-swatch value"></i> Value</span>
-        </div>
+        <h2 class="section-title">Invoice Trend per Month — Value</h2>
+        <p class="section-subtitle">Invoice amount by month</p>
         <div v-if="metrics.invoiceTrend.length" class="trend-chart">
           <svg
             class="trend-svg"
             viewBox="0 0 600 220"
             preserveAspectRatio="none"
             role="img"
-            aria-label="Invoice volume and value trend by month"
+            aria-label="Invoice value trend by month"
           >
-            <polyline
-              class="trend-line volume-line"
-              fill="none"
-              :points="volumeLinePoints"
-            />
-            <polyline
-              class="trend-line value-line"
-              fill="none"
-              :points="valueLinePoints"
-            />
-            <circle
-              v-for="(pt, i) in volumePoints"
-              :key="`v-${i}`"
-              :cx="pt.x"
-              :cy="pt.y"
-              r="3.5"
-              class="trend-dot volume-dot"
-            />
+            <polygon class="trend-area value-area" :points="valueAreaPoints" />
+            <polyline class="trend-line value-line" fill="none" :points="valueLinePoints" />
             <circle
               v-for="(pt, i) in valuePoints"
               :key="`a-${i}`"
@@ -211,14 +186,19 @@
               :cy="pt.y"
               r="3.5"
               class="trend-dot value-dot"
-            />
+            >
+              <title>
+                {{ formatPeriodLabel(metrics.invoiceTrend[i].period) }}:
+                {{ formatCompactCurrency(metrics.invoiceTrend[i].value) }}
+              </title>
+            </circle>
           </svg>
           <div class="trend-labels">
             <span
               v-for="item in metrics.invoiceTrend"
               :key="item.period"
               class="trend-month"
-              :title="`${formatPeriodLabel(item.period)}: ${item.volume} invoices, ${formatCompactCurrency(item.value)}`"
+              :title="`${formatPeriodLabel(item.period)}: ${formatCompactCurrency(item.value)}`"
             >
               {{ shortMonthLabel(item.period) }}
             </span>
@@ -227,6 +207,50 @@
         <p v-else class="empty-chart">No trend data for current filters</p>
       </div>
 
+      <div class="card chart-card trend-card">
+        <h2 class="section-title">Invoice Trend per Month — Volume</h2>
+        <p class="section-subtitle">Invoice count by month</p>
+        <div v-if="metrics.invoiceTrend.length" class="trend-chart">
+          <svg
+            class="trend-svg"
+            viewBox="0 0 600 220"
+            preserveAspectRatio="none"
+            role="img"
+            aria-label="Invoice volume trend by month"
+          >
+            <polygon class="trend-area volume-area" :points="volumeAreaPoints" />
+            <polyline class="trend-line volume-line" fill="none" :points="volumeLinePoints" />
+            <circle
+              v-for="(pt, i) in volumePoints"
+              :key="`v-${i}`"
+              :cx="pt.x"
+              :cy="pt.y"
+              r="3.5"
+              class="trend-dot volume-dot"
+            >
+              <title>
+                {{ formatPeriodLabel(metrics.invoiceTrend[i].period) }}:
+                {{ metrics.invoiceTrend[i].volume }} invoices
+              </title>
+            </circle>
+          </svg>
+          <div class="trend-labels">
+            <span
+              v-for="item in metrics.invoiceTrend"
+              :key="item.period"
+              class="trend-month"
+              :title="`${formatPeriodLabel(item.period)}: ${item.volume} invoices`"
+            >
+              {{ shortMonthLabel(item.period) }}
+            </span>
+          </div>
+        </div>
+        <p v-else class="empty-chart">No trend data for current filters</p>
+      </div>
+    </section>
+
+    <!-- Status + Rejection Reason -->
+    <section class="charts-grid charts-grid-2">
       <div class="card chart-card">
         <h2 class="section-title">Invoice by Status</h2>
         <div class="status-chart">
@@ -246,34 +270,69 @@
           </ul>
         </div>
       </div>
+
+      <div class="card chart-card">
+        <h2 class="section-title">Rejection Reason</h2>
+        <p class="section-subtitle">Itemized rejections from Treasury and other nodes</p>
+        <div v-if="metrics.rejectionTotal" class="status-chart">
+          <div class="donut" :style="{ background: rejectionGradient }">
+            <div class="donut-hole">
+              <span class="donut-total">{{ metrics.rejectionTotal }}</span>
+              <span class="donut-label">Items</span>
+            </div>
+          </div>
+          <ul class="status-legend">
+            <li
+              v-for="item in metrics.rejectionReasons"
+              :key="item.key"
+              :title="`${item.label}: ${item.count} (${item.percentage}%)`"
+            >
+              <span class="status-swatch" :style="{ background: item.color }"></span>
+              <span class="status-name">{{ item.label }}</span>
+              <span class="status-count">{{ item.count }}</span>
+              <span class="status-pct">{{ item.percentage }}%</span>
+            </li>
+          </ul>
+        </div>
+        <p v-else class="empty-chart">No rejection items for current filters</p>
+      </div>
     </section>
 
-    <!-- Aging / Customers / PIC -->
+    <!-- Lead Time Charts -->
     <section class="charts-grid">
-      <div class="card chart-card">
-        <h2 class="section-title">A/R Aging Days</h2>
+      <div
+        v-for="chart in leadTimeCharts"
+        :key="chart.key"
+        class="card chart-card"
+      >
+        <h2 class="section-title">{{ chart.title }}</h2>
+        <p class="section-subtitle">{{ chart.subtitle }}</p>
         <div class="bar-chart vertical">
           <div
-            v-for="bucket in metrics.agingByBucket"
+            v-for="bucket in chart.buckets"
             :key="bucket.key"
             class="bar-col"
+            :title="`${bucket.label} days: ${bucket.count} invoices · ${formatCompactCurrency(bucket.value)}`"
           >
             <span class="bar-value">{{ bucket.count }}</span>
             <div class="bar-track">
               <div
                 class="bar-fill"
                 :style="{
-                  height: `${(bucket.count / metrics.maxAgingCount) * 100}%`,
+                  height: `${(bucket.count / chart.max) * 100}%`,
                   background: `linear-gradient(180deg, ${bucket.color}, ${bucket.color}cc)`,
                 }"
               ></div>
             </div>
             <span class="bar-label">{{ bucket.label }}</span>
-            <span class="bar-sub">{{ formatCompactCurrency(bucket.value) }}</span>
+            <span class="bar-sub">days</span>
           </div>
         </div>
       </div>
+    </section>
 
+    <!-- Customers / PIC -->
+    <section class="charts-grid charts-grid-2">
       <div class="card chart-card">
         <h2 class="section-title">Top 10 Customers with Aging &gt; 30 days</h2>
         <div v-if="metrics.topAgingCustomers.length" class="bar-chart horizontal">
@@ -324,13 +383,12 @@
         <table class="data-table">
           <thead>
             <tr>
-              <th>Invoice No</th>
+              <th>Invoice</th>
               <th>Customer</th>
-              <th>Amount</th>
-              <th>Due Date</th>
+              <th>Invoice Amount</th>
               <th>Status</th>
               <th>Current PIC</th>
-              <th>Aging</th>
+              <th>Stage Aging</th>
               <th></th>
             </tr>
           </thead>
@@ -343,7 +401,6 @@
               </td>
               <td>{{ row.customer }}</td>
               <td class="amount-cell">{{ formatCurrency(row.amount, row.currency) }}</td>
-              <td>{{ formatDate(row.dueDate) }}</td>
               <td><StatusBadge :status="row.status" /></td>
               <td><span class="pic-badge">{{ row.pic }}</span></td>
               <td>
@@ -360,7 +417,7 @@
               </td>
             </tr>
             <tr v-if="!metrics.watchlist.length">
-              <td colspan="8" class="empty-row">No critical invoices at this time</td>
+              <td colspan="7" class="empty-row">No critical invoices at this time</td>
             </tr>
           </tbody>
         </table>
@@ -393,9 +450,8 @@ import {
   getDashboardFilterOptions,
   getDrillDownTransactions,
 } from '../../utils/dashboard'
-import { DEPT_TREASURY } from '../../utils/workflow'
 import { exportToExcel, exportToPdf } from '../../utils/exportFile'
-import { formatCurrency, formatDate, formatNumber } from '../../utils/formatters'
+import { formatCurrency, formatNumber } from '../../utils/formatters'
 import StatusBadge from '../../components/common/StatusBadge.vue'
 import DashboardDrillDownModal from '../../components/common/DashboardDrillDownModal.vue'
 import { toastSuccess, toastError } from '../../utils/toast'
@@ -445,6 +501,18 @@ function trendCoords(values, max) {
   })
 }
 
+function linePoints(points) {
+  return points.map((p) => `${p.x},${p.y}`).join(' ')
+}
+
+function areaPoints(points) {
+  if (!points.length) return ''
+  const bottom = TREND_H - TREND_PAD_Y
+  const first = points[0]
+  const last = points[points.length - 1]
+  return `${first.x},${bottom} ${linePoints(points)} ${last.x},${bottom}`
+}
+
 const volumePoints = computed(() =>
   trendCoords(
     metrics.value.invoiceTrend.map((t) => t.volume),
@@ -459,16 +527,12 @@ const valuePoints = computed(() =>
   )
 )
 
-const volumeLinePoints = computed(() =>
-  volumePoints.value.map((p) => `${p.x},${p.y}`).join(' ')
-)
+const volumeLinePoints = computed(() => linePoints(volumePoints.value))
+const valueLinePoints = computed(() => linePoints(valuePoints.value))
+const volumeAreaPoints = computed(() => areaPoints(volumePoints.value))
+const valueAreaPoints = computed(() => areaPoints(valuePoints.value))
 
-const valueLinePoints = computed(() =>
-  valuePoints.value.map((p) => `${p.x},${p.y}`).join(' ')
-)
-
-const donutGradient = computed(() => {
-  const items = metrics.value.statusDistribution
+function conicFromItems(items) {
   const total = items.reduce((s, i) => s + i.count, 0)
   if (!total) return 'conic-gradient(#e5e7eb 0% 100%)'
   let cursor = 0
@@ -478,7 +542,34 @@ const donutGradient = computed(() => {
     return `${item.color} ${start}% ${cursor}%`
   })
   return `conic-gradient(${stops.join(', ')})`
-})
+}
+
+const donutGradient = computed(() => conicFromItems(metrics.value.statusDistribution))
+const rejectionGradient = computed(() => conicFromItems(metrics.value.rejectionReasons))
+
+const leadTimeCharts = computed(() => [
+  {
+    key: 'docs',
+    title: 'Total Invoice & Shipment Docs Lead Time',
+    subtitle: 'Not completed: today − SO Entry Date · Completed: Treasury (AWB) − SO Entry Date',
+    buckets: metrics.value.docsLeadTime,
+    max: metrics.value.maxDocsLeadTime,
+  },
+  {
+    key: 'stage',
+    title: 'Stage Lead Time',
+    subtitle: 'Not completed: today − MSCS start · Completed: Treasury (AWB) − MSCS start',
+    buckets: metrics.value.stageLeadTime,
+    max: metrics.value.maxStageLeadTime,
+  },
+  {
+    key: 'bl',
+    title: 'BL-to-Treasury Lead Time',
+    subtitle: 'Treasury completion date − B/L Date (calendar days)',
+    buckets: metrics.value.blToTreasuryLeadTime,
+    max: metrics.value.maxBlLeadTime,
+  },
+])
 
 function shortMonthLabel(periodKey) {
   const [year, month] = periodKey.split('-')
@@ -528,6 +619,7 @@ function closeDrillDown() {
 
 const kpiCards = computed(() => {
   const k = metrics.value.kpis
+  const oldest = k.oldestPending
   return [
     {
       key: 'totalValue',
@@ -550,55 +642,55 @@ const kpiCards = computed(() => {
     {
       key: 'pending',
       drillKey: 'pending',
-      label: 'Pending Approval',
-      value: formatNumber(k.pendingApproval),
-      sub: 'On Approval status',
+      label: '% Pending Approval',
+      value: `${k.pendingPercentage}%`,
+      sub: `${formatNumber(k.pendingApproval)} On Approval`,
       variant: 'kpi-orange',
       icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>',
     },
     {
-      key: 'ready',
-      drillKey: 'ready',
-      label: 'Ready for Payment',
-      value: formatNumber(k.readyForPayment),
-      sub: `${DEPT_TREASURY} · BTF Approved`,
-      variant: 'kpi-green',
-      icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><path d="M22 4L12 14.01l-3-3"/></svg>',
-    },
-    {
-      key: 'rejected',
-      drillKey: 'rejected',
-      label: 'Rejected',
-      value: formatNumber(k.rejectedCount),
-      sub: 'Rejected status',
-      variant: 'kpi-red',
-      icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M15 9l-6 6M9 9l6 6"/></svg>',
-    },
-    {
       key: 'completed',
       drillKey: 'completed',
-      label: 'Completed Invoices',
-      value: formatNumber(k.completedCount),
-      sub: `${k.completedPercentage}% of total`,
+      label: '% Completed',
+      value: `${k.completedPercentage}%`,
+      sub: `${formatNumber(k.completedCount)} Completed`,
       variant: 'kpi-emerald',
       icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>',
     },
     {
+      key: 'rejected',
+      drillKey: 'rejected',
+      label: '% Rejected',
+      value: `${k.rejectedPercentage}%`,
+      sub: `${formatNumber(k.rejectedCount)} Rejected`,
+      variant: 'kpi-red',
+      icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M15 9l-6 6M9 9l6 6"/></svg>',
+    },
+    {
       key: 'avgTime',
       drillKey: null,
-      label: 'Avg Processing Time',
-      value: `${k.avgProcessingTime.toFixed(1)} days`,
-      sub: 'End-to-end average',
+      label: 'Average Processing Time',
+      value: k.avgProcessingTime ? `${k.avgProcessingTime.toFixed(1)} days` : '—',
+      sub: 'MSCS → Treasury II',
       variant: 'kpi-teal',
       icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>',
+    },
+    {
+      key: 'oldestPending',
+      drillKey: oldest ? 'oldestPending' : null,
+      label: 'Oldest Pending (Days)',
+      value: oldest ? `${oldest.days} days` : '—',
+      sub: oldest ? oldest.customer : 'No pending invoices',
+      variant: 'kpi-violet',
+      icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="10"/><path d="M4 4l2.5 2.5M20 4l-2.5 2.5"/></svg>',
     },
   ]
 })
 
 function agingClass(days) {
-  if (days > 60) return 'aging-critical'
-  if (days > 30) return 'aging-warning'
-  if (days > 0) return 'aging-mild'
+  if (days > 10) return 'aging-critical'
+  if (days > 5) return 'aging-warning'
+  if (days > 2) return 'aging-mild'
   return 'aging-ok'
 }
 </script>
@@ -802,6 +894,7 @@ function agingClass(days) {
 .kpi-emerald .kpi-icon { background: #ecfdf5; color: #059669; }
 .kpi-red .kpi-icon { background: #fef2f2; color: #dc2626; }
 .kpi-teal .kpi-icon { background: #f0fdfa; color: #0d9488; }
+.kpi-violet .kpi-icon { background: #f5f3ff; color: #7c3aed; }
 .kpi-content { display: flex; flex-direction: column; min-width: 0; }
 .kpi-label {
   font-size: 0.75rem;
@@ -822,6 +915,9 @@ function agingClass(days) {
   color: #9ca3af;
   margin-top: 0.25rem;
   line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* Cards */
@@ -842,6 +938,7 @@ function agingClass(days) {
   margin: -0.75rem 0 1.25rem;
   font-size: 0.8125rem;
   color: #6b7280;
+  line-height: 1.4;
 }
 
 /* Pipeline */
@@ -888,6 +985,7 @@ function agingClass(days) {
   justify-content: center;
   background: white;
   margin-bottom: 0.5rem;
+  transition: box-shadow 0.15s;
 }
 .stage-count {
   font-size: 1rem;
@@ -971,31 +1069,9 @@ function agingClass(days) {
   gap: 1rem;
 }
 .charts-grid-2 {
-  grid-template-columns: 1.4fr 1fr;
+  grid-template-columns: 1fr 1fr;
 }
 .chart-card { min-height: 280px; }
-
-.trend-legend {
-  display: flex;
-  gap: 1rem;
-  margin: -0.5rem 0 1rem;
-}
-.legend-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  font-size: 0.75rem;
-  color: #6b7280;
-  font-weight: 500;
-}
-.legend-swatch {
-  display: inline-block;
-  width: 0.75rem;
-  height: 0.25rem;
-  border-radius: 9999px;
-}
-.legend-swatch.volume { background: #2563eb; }
-.legend-swatch.value { background: #10b981; }
 
 .trend-chart {
   display: flex;
@@ -1009,6 +1085,11 @@ function agingClass(days) {
   border-radius: 0.5rem;
   border: 1px solid #eef2f7;
 }
+.trend-area {
+  opacity: 0.18;
+}
+.volume-area { fill: #2563eb; }
+.value-area { fill: #10b981; }
 .trend-line {
   stroke-width: 2.5;
   stroke-linecap: round;
@@ -1019,6 +1100,9 @@ function agingClass(days) {
 .trend-dot { stroke: #fff; stroke-width: 1.5; }
 .volume-dot { fill: #2563eb; }
 .value-dot { fill: #10b981; }
+.trend-dot:hover {
+  filter: brightness(1.1);
+}
 .trend-labels {
   display: flex;
   justify-content: space-between;
@@ -1084,6 +1168,12 @@ function agingClass(days) {
   grid-template-columns: 0.75rem 1fr auto auto;
   align-items: center;
   gap: 0.5rem;
+  border-radius: 0.375rem;
+  padding: 0.125rem 0.25rem;
+  transition: background 0.15s;
+}
+.status-legend li:hover {
+  background: #f8fafc;
 }
 .status-swatch {
   width: 0.75rem;
@@ -1120,6 +1210,13 @@ function agingClass(days) {
   align-items: center;
   flex: 1;
   height: 100%;
+  cursor: default;
+}
+.bar-col:hover .bar-fill {
+  filter: brightness(1.08);
+}
+.bar-col:hover .bar-track {
+  background: #e5e7eb;
 }
 .bar-value {
   font-size: 0.6875rem;
@@ -1136,12 +1233,13 @@ function agingClass(days) {
   background: #f3f4f6;
   border-radius: 0.375rem 0.375rem 0 0;
   overflow: hidden;
+  transition: background 0.15s;
 }
 .bar-fill {
   width: 100%;
   border-radius: 0.375rem 0.375rem 0 0;
   min-height: 4px;
-  transition: height 0.3s ease;
+  transition: height 0.3s ease, filter 0.15s;
 }
 .bar-label {
   font-size: 0.625rem;
