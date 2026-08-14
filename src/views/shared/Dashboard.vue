@@ -107,7 +107,7 @@
     <section class="card pipeline-card">
       <h2 class="section-title">Invoice Processing Pipeline</h2>
       <p class="section-subtitle">
-        SO Entry Date is the lag from SAP sales-order entry until MSCS first submission
+        Current invoices by departmental node, starting at MSCS
       </p>
       <div class="pipeline">
         <template v-for="(stage, idx) in metrics.pipeline" :key="stage.key">
@@ -139,7 +139,7 @@
     <section class="card activity-card">
       <h2 class="section-title">Average Processing Time per Activity</h2>
       <p class="section-subtitle">
-        Mean calendar-day dwell between departmental handoffs, starting from SO Entry Date → MSCS
+        Mean calendar-day dwell between departmental handoffs, starting from MSCS
       </p>
       <div class="handoff-grid">
         <div
@@ -161,91 +161,6 @@
             {{ item.requestCount }} request{{ item.requestCount === 1 ? '' : 's' }}
           </span>
         </div>
-      </div>
-    </section>
-
-    <!-- Invoice Trend: Value and Volume as separate charts -->
-    <section class="charts-grid charts-grid-2">
-      <div class="card chart-card trend-card">
-        <h2 class="section-title">Invoice Trend per Month — Value</h2>
-        <p class="section-subtitle">Invoice amount by month</p>
-        <div v-if="metrics.invoiceTrend.length" class="trend-chart">
-          <svg
-            class="trend-svg"
-            viewBox="0 0 600 220"
-            preserveAspectRatio="none"
-            role="img"
-            aria-label="Invoice value trend by month"
-          >
-            <polygon class="trend-area value-area" :points="valueAreaPoints" />
-            <polyline class="trend-line value-line" fill="none" :points="valueLinePoints" />
-            <circle
-              v-for="(pt, i) in valuePoints"
-              :key="`a-${i}`"
-              :cx="pt.x"
-              :cy="pt.y"
-              r="3.5"
-              class="trend-dot value-dot"
-            >
-              <title>
-                {{ formatPeriodLabel(metrics.invoiceTrend[i].period) }}:
-                {{ formatCompactCurrency(metrics.invoiceTrend[i].value) }}
-              </title>
-            </circle>
-          </svg>
-          <div class="trend-labels">
-            <span
-              v-for="item in metrics.invoiceTrend"
-              :key="item.period"
-              class="trend-month"
-              :title="`${formatPeriodLabel(item.period)}: ${formatCompactCurrency(item.value)}`"
-            >
-              {{ shortMonthLabel(item.period) }}
-            </span>
-          </div>
-        </div>
-        <p v-else class="empty-chart">No trend data for current filters</p>
-      </div>
-
-      <div class="card chart-card trend-card">
-        <h2 class="section-title">Invoice Trend per Month — Volume</h2>
-        <p class="section-subtitle">Invoice count by month</p>
-        <div v-if="metrics.invoiceTrend.length" class="trend-chart">
-          <svg
-            class="trend-svg"
-            viewBox="0 0 600 220"
-            preserveAspectRatio="none"
-            role="img"
-            aria-label="Invoice volume trend by month"
-          >
-            <polygon class="trend-area volume-area" :points="volumeAreaPoints" />
-            <polyline class="trend-line volume-line" fill="none" :points="volumeLinePoints" />
-            <circle
-              v-for="(pt, i) in volumePoints"
-              :key="`v-${i}`"
-              :cx="pt.x"
-              :cy="pt.y"
-              r="3.5"
-              class="trend-dot volume-dot"
-            >
-              <title>
-                {{ formatPeriodLabel(metrics.invoiceTrend[i].period) }}:
-                {{ metrics.invoiceTrend[i].volume }} invoices
-              </title>
-            </circle>
-          </svg>
-          <div class="trend-labels">
-            <span
-              v-for="item in metrics.invoiceTrend"
-              :key="item.period"
-              class="trend-month"
-              :title="`${formatPeriodLabel(item.period)}: ${item.volume} invoices`"
-            >
-              {{ shortMonthLabel(item.period) }}
-            </span>
-          </div>
-        </div>
-        <p v-else class="empty-chart">No trend data for current filters</p>
       </div>
     </section>
 
@@ -299,7 +214,7 @@
     </section>
 
     <!-- Lead Time Charts -->
-    <section class="charts-grid">
+    <section class="charts-grid lead-time-grid">
       <div
         v-for="chart in leadTimeCharts"
         :key="chart.key"
@@ -377,7 +292,7 @@
     </section>
 
     <!-- Critical Invoice Watchlist -->
-    <section class="card watchlist-card">
+    <section class="card watchlist-card watchlist-fill">
       <h2 class="section-title">Critical Invoice Watchlist</h2>
       <div class="table-wrapper">
         <table class="data-table">
@@ -446,7 +361,6 @@ import {
   DEFAULT_DASHBOARD_FILTERS,
   DRILL_DOWN_TITLES,
   formatCompactCurrency,
-  formatPeriodLabel,
   getDashboardFilterOptions,
   getDrillDownTransactions,
 } from '../../utils/dashboard'
@@ -483,54 +397,6 @@ const hasActiveFilters = computed(() =>
 const metrics = computed(() =>
   buildDashboardMetrics(filteredTransactions.value, auth.actorRole)
 )
-
-const TREND_PAD_X = 24
-const TREND_PAD_Y = 16
-const TREND_W = 600
-const TREND_H = 220
-
-function trendCoords(values, max) {
-  const n = values.length
-  if (!n) return []
-  const innerW = TREND_W - TREND_PAD_X * 2
-  const innerH = TREND_H - TREND_PAD_Y * 2
-  return values.map((v, i) => {
-    const x = n === 1 ? TREND_W / 2 : TREND_PAD_X + (i / (n - 1)) * innerW
-    const y = TREND_PAD_Y + innerH - (v / max) * innerH
-    return { x, y }
-  })
-}
-
-function linePoints(points) {
-  return points.map((p) => `${p.x},${p.y}`).join(' ')
-}
-
-function areaPoints(points) {
-  if (!points.length) return ''
-  const bottom = TREND_H - TREND_PAD_Y
-  const first = points[0]
-  const last = points[points.length - 1]
-  return `${first.x},${bottom} ${linePoints(points)} ${last.x},${bottom}`
-}
-
-const volumePoints = computed(() =>
-  trendCoords(
-    metrics.value.invoiceTrend.map((t) => t.volume),
-    metrics.value.maxTrendVolume
-  )
-)
-
-const valuePoints = computed(() =>
-  trendCoords(
-    metrics.value.invoiceTrend.map((t) => t.value),
-    metrics.value.maxTrendValue
-  )
-)
-
-const volumeLinePoints = computed(() => linePoints(volumePoints.value))
-const valueLinePoints = computed(() => linePoints(valuePoints.value))
-const volumeAreaPoints = computed(() => areaPoints(volumePoints.value))
-const valueAreaPoints = computed(() => areaPoints(valuePoints.value))
 
 function conicFromItems(items) {
   const total = items.reduce((s, i) => s + i.count, 0)
@@ -570,12 +436,6 @@ const leadTimeCharts = computed(() => [
     max: metrics.value.maxBlLeadTime,
   },
 ])
-
-function shortMonthLabel(periodKey) {
-  const [year, month] = periodKey.split('-')
-  const date = new Date(Number(year), Number(month) - 1)
-  return date.toLocaleDateString('en-US', { month: 'short', year: '2-digit' })
-}
 
 function clearFilters() {
   Object.assign(filters, { ...DEFAULT_DASHBOARD_FILTERS })
@@ -699,7 +559,8 @@ function agingClass(days) {
 .dashboard {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: 1.75rem;
+  color: #1a1a1a;
 }
 
 .dashboard-toolbar {
@@ -724,8 +585,8 @@ function agingClass(days) {
   border: 1px solid #dbe2ea;
   border-radius: 0.5rem;
   background: #ffffff;
-  color: #374151;
-  font-size: 0.8125rem;
+  color: #1a1a1a;
+  font-size: 0.9375rem;
   font-weight: 600;
   cursor: pointer;
   box-shadow: 0 1px 2px rgb(15 23 42 / 0.04);
@@ -758,9 +619,9 @@ function agingClass(days) {
 }
 
 .export-summary {
-  color: #64748b;
-  font-size: 0.8125rem;
-  font-weight: 500;
+  color: #1a1a1a;
+  font-size: 0.9375rem;
+  font-weight: 600;
 }
 
 /* Filter Bar */
@@ -783,9 +644,9 @@ function agingClass(days) {
   min-width: 280px;
 }
 .filter-label {
-  font-size: 0.6875rem;
-  font-weight: 600;
-  color: #6b7280;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: #1a1a1a;
   text-transform: uppercase;
   letter-spacing: 0.03em;
 }
@@ -801,9 +662,9 @@ function agingClass(days) {
   min-width: 0;
 }
 .date-prefix {
-  font-size: 0.6875rem;
-  font-weight: 600;
-  color: #9ca3af;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: #1a1a1a;
   flex-shrink: 0;
 }
 .filter-select,
@@ -811,9 +672,9 @@ function agingClass(days) {
   padding: 0.625rem 0.875rem;
   border: 1px solid #d1d5db;
   border-radius: 0.5rem;
-  font-size: 0.8125rem;
+  font-size: 1rem;
   background: white;
-  color: #374151;
+  color: #1a1a1a;
   outline: none;
   cursor: pointer;
   transition: border-color 0.15s;
@@ -831,9 +692,9 @@ function agingClass(days) {
   border: 1px solid #d1d5db;
   border-radius: 0.5rem;
   background: white;
-  color: #6b7280;
-  font-size: 0.8125rem;
-  font-weight: 500;
+  color: #1a1a1a;
+  font-size: 0.9375rem;
+  font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
   transition: all 0.15s;
@@ -858,7 +719,7 @@ function agingClass(days) {
   background: white;
   border: 1px solid #e5e7eb;
   border-radius: 0.75rem;
-  padding: 1.35rem 1.25rem;
+  padding: 1.5rem 1.35rem;
   display: flex;
   gap: 0.875rem;
   align-items: flex-start;
@@ -897,23 +758,23 @@ function agingClass(days) {
 .kpi-violet .kpi-icon { background: #f5f3ff; color: #7c3aed; }
 .kpi-content { display: flex; flex-direction: column; min-width: 0; }
 .kpi-label {
-  font-size: 0.75rem;
-  color: #6b7280;
-  font-weight: 500;
-  margin-bottom: 0.25rem;
+  font-size: 0.875rem;
+  color: #1a1a1a;
+  font-weight: 700;
+  margin-bottom: 0.375rem;
   line-height: 1.3;
 }
 .kpi-value {
-  font-size: 1.375rem;
-  font-weight: 700;
-  color: #111827;
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: #000000;
   line-height: 1.2;
   word-break: break-word;
 }
 .kpi-sub {
-  font-size: 0.6875rem;
-  color: #9ca3af;
-  margin-top: 0.25rem;
+  font-size: 0.8125rem;
+  color: #1a1a1a;
+  margin-top: 0.35rem;
   line-height: 1.35;
   white-space: nowrap;
   overflow: hidden;
@@ -925,20 +786,20 @@ function agingClass(days) {
   background: white;
   border: 1px solid #e5e7eb;
   border-radius: 0.75rem;
-  padding: 1.5rem;
+  padding: 1.75rem;
   box-shadow: 0 1px 2px rgba(0,0,0,0.04);
 }
 .section-title {
-  margin: 0 0 1.25rem;
-  font-size: 1rem;
-  font-weight: 700;
-  color: #111827;
+  margin: 0 0 1.35rem;
+  font-size: 1.3125rem;
+  font-weight: 800;
+  color: #000000;
 }
 .section-subtitle {
-  margin: -0.75rem 0 1.25rem;
-  font-size: 0.8125rem;
-  color: #6b7280;
-  line-height: 1.4;
+  margin: -0.75rem 0 1.35rem;
+  font-size: 1rem;
+  color: #1a1a1a;
+  line-height: 1.45;
 }
 
 /* Pipeline */
@@ -954,8 +815,8 @@ function agingClass(days) {
   display: flex;
   flex-direction: column;
   align-items: center;
-  min-width: 5.5rem;
-  flex-shrink: 0;
+  min-width: 5.75rem;
+  flex: 1;
 }
 .pipeline-stage-clickable {
   cursor: pointer;
@@ -976,8 +837,8 @@ function agingClass(days) {
   outline-offset: 2px;
 }
 .stage-circle {
-  width: 3.5rem;
-  height: 3.5rem;
+  width: 4rem;
+  height: 4rem;
   border-radius: 50%;
   border: 3px solid;
   display: flex;
@@ -988,19 +849,21 @@ function agingClass(days) {
   transition: box-shadow 0.15s;
 }
 .stage-count {
-  font-size: 1rem;
-  font-weight: 700;
+  font-size: 1.125rem;
+  font-weight: 800;
+  color: #000000;
 }
 .stage-label {
-  font-size: 0.6875rem;
-  font-weight: 600;
-  color: #374151;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: #1a1a1a;
   text-align: center;
   line-height: 1.3;
 }
 .stage-pct {
-  font-size: 0.625rem;
-  color: #9ca3af;
+  font-size: 0.8125rem;
+  color: #1a1a1a;
+  font-weight: 600;
   margin-top: 0.125rem;
 }
 .pipeline-arrow {
@@ -1019,7 +882,7 @@ function agingClass(days) {
   gap: 1rem;
 }
 .handoff-item {
-  padding: 0.875rem 1rem;
+  padding: 1.125rem 1.15rem;
   background: #f8fafc;
   border: 1px solid #eef2f7;
   border-radius: 0.625rem;
@@ -1032,13 +895,13 @@ function agingClass(days) {
   margin-bottom: 0.5rem;
 }
 .handoff-label {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: #374151;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: #1a1a1a;
 }
 .handoff-value {
-  font-size: 0.875rem;
-  font-weight: 700;
+  font-size: 1.0625rem;
+  font-weight: 800;
   color: #0f766e;
   white-space: nowrap;
 }
@@ -1058,63 +921,23 @@ function agingClass(days) {
 .handoff-meta {
   display: block;
   margin-top: 0.375rem;
-  font-size: 0.625rem;
-  color: #9ca3af;
+  font-size: 0.8125rem;
+  color: #1a1a1a;
+  font-weight: 600;
 }
 
 /* Charts */
 .charts-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 1rem;
+  gap: 1.25rem;
 }
 .charts-grid-2 {
   grid-template-columns: 1fr 1fr;
 }
-.chart-card { min-height: 280px; }
-
-.trend-chart {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-.trend-svg {
-  width: 100%;
-  height: 180px;
-  background: #f8fafc;
-  border-radius: 0.5rem;
-  border: 1px solid #eef2f7;
-}
-.trend-area {
-  opacity: 0.18;
-}
-.volume-area { fill: #2563eb; }
-.value-area { fill: #10b981; }
-.trend-line {
-  stroke-width: 2.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.volume-line { stroke: #2563eb; }
-.value-line { stroke: #10b981; }
-.trend-dot { stroke: #fff; stroke-width: 1.5; }
-.volume-dot { fill: #2563eb; }
-.value-dot { fill: #10b981; }
-.trend-dot:hover {
-  filter: brightness(1.1);
-}
-.trend-labels {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.25rem;
-}
-.trend-month {
-  flex: 1;
-  text-align: center;
-  font-size: 0.625rem;
-  color: #6b7280;
-  font-weight: 500;
-}
+.chart-card { min-height: 300px; }
+.lead-time-grid .chart-card { min-height: 360px; }
+.watchlist-fill { min-height: 22rem; }
 
 .status-chart {
   display: flex;
@@ -1142,14 +965,15 @@ function agingClass(days) {
   justify-content: center;
 }
 .donut-total {
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: #111827;
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: #000000;
   line-height: 1.1;
 }
 .donut-label {
-  font-size: 0.625rem;
-  color: #9ca3af;
+  font-size: 0.8125rem;
+  color: #1a1a1a;
+  font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
@@ -1181,19 +1005,20 @@ function agingClass(days) {
   border-radius: 0.2rem;
 }
 .status-name {
-  font-size: 0.8125rem;
-  color: #374151;
-  font-weight: 500;
+  font-size: 0.9375rem;
+  color: #1a1a1a;
+  font-weight: 600;
 }
 .status-count {
-  font-size: 0.8125rem;
-  font-weight: 700;
-  color: #111827;
+  font-size: 0.9375rem;
+  font-weight: 800;
+  color: #000000;
 }
 .status-pct {
-  font-size: 0.75rem;
-  color: #9ca3af;
-  min-width: 2.25rem;
+  font-size: 0.875rem;
+  color: #1a1a1a;
+  font-weight: 600;
+  min-width: 2.5rem;
   text-align: right;
 }
 
@@ -1201,7 +1026,7 @@ function agingClass(days) {
   display: flex;
   align-items: flex-end;
   justify-content: space-around;
-  height: 200px;
+  height: 240px;
   gap: 0.5rem;
 }
 .bar-col {
@@ -1219,9 +1044,9 @@ function agingClass(days) {
   background: #e5e7eb;
 }
 .bar-value {
-  font-size: 0.6875rem;
-  font-weight: 600;
-  color: #374151;
+  font-size: 0.875rem;
+  font-weight: 800;
+  color: #000000;
   margin-bottom: 0.25rem;
 }
 .bar-track {
@@ -1242,16 +1067,17 @@ function agingClass(days) {
   transition: height 0.3s ease, filter 0.15s;
 }
 .bar-label {
-  font-size: 0.625rem;
-  color: #6b7280;
+  font-size: 0.8125rem;
+  color: #1a1a1a;
   margin-top: 0.5rem;
   text-align: center;
   line-height: 1.2;
-  font-weight: 600;
+  font-weight: 700;
 }
 .bar-sub {
-  font-size: 0.5625rem;
-  color: #9ca3af;
+  font-size: 0.75rem;
+  color: #1a1a1a;
+  font-weight: 600;
   margin-top: 0.125rem;
 }
 
@@ -1267,8 +1093,9 @@ function agingClass(days) {
   gap: 0.5rem;
 }
 .h-bar-label {
-  font-size: 0.75rem;
-  color: #374151;
+  font-size: 0.875rem;
+  color: #1a1a1a;
+  font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1288,14 +1115,15 @@ function agingClass(days) {
 .h-bar-fill.red { background: linear-gradient(90deg, #f87171, #dc2626); }
 .h-bar-fill.purple { background: linear-gradient(90deg, #a78bfa, #7c3aed); }
 .h-bar-value {
-  font-size: 0.6875rem;
-  font-weight: 600;
-  color: #374151;
+  font-size: 0.875rem;
+  font-weight: 800;
+  color: #000000;
   text-align: right;
 }
 .empty-chart {
-  color: #9ca3af;
-  font-size: 0.875rem;
+  color: #1a1a1a;
+  font-size: 1rem;
+  font-weight: 600;
   text-align: center;
   padding: 3rem 0;
 }
@@ -1305,48 +1133,48 @@ function agingClass(days) {
 .data-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.8125rem;
+  font-size: 1rem;
 }
 .data-table th {
   text-align: left;
-  padding: 0.75rem 1rem;
-  font-weight: 600;
-  color: #6b7280;
+  padding: 1rem 1.125rem;
+  font-weight: 800;
+  color: #000000;
   border-bottom: 1px solid #e5e7eb;
   white-space: nowrap;
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   text-transform: uppercase;
   letter-spacing: 0.03em;
 }
 .data-table td {
-  padding: 0.875rem 1rem;
+  padding: 1rem 1.125rem;
   border-bottom: 1px solid #f3f4f6;
-  color: #374151;
+  color: #1a1a1a;
   vertical-align: middle;
 }
 .data-table tbody tr:hover { background: #f9fafb; }
 .invoice-link {
-  color: #2563eb;
-  font-weight: 600;
+  color: #1d4ed8;
+  font-weight: 700;
   text-decoration: none;
 }
 .invoice-link:hover { text-decoration: underline; }
 .amount-cell { font-weight: 600; white-space: nowrap; }
 .pic-badge {
   display: inline-block;
-  padding: 0.2rem 0.6rem;
+  padding: 0.3rem 0.7rem;
   background: #f3f4f6;
   border-radius: 0.375rem;
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: #4b5563;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: #1a1a1a;
 }
 .aging-badge {
   display: inline-block;
-  padding: 0.2rem 0.6rem;
+  padding: 0.3rem 0.7rem;
   border-radius: 9999px;
-  font-size: 0.6875rem;
-  font-weight: 600;
+  font-size: 0.875rem;
+  font-weight: 700;
 }
 .aging-ok { background: #dcfce7; color: #166534; }
 .aging-mild { background: #fef9c3; color: #854d0e; }
@@ -1355,7 +1183,7 @@ function agingClass(days) {
 .action-btn {
   display: inline-flex;
   padding: 0.25rem;
-  color: #9ca3af;
+  color: #1a1a1a;
   border-radius: 0.25rem;
   transition: color 0.15s, background 0.15s;
 }
@@ -1363,8 +1191,14 @@ function agingClass(days) {
 .action-btn svg { width: 1.125rem; height: 1.125rem; }
 .empty-row {
   text-align: center;
-  color: #9ca3af;
+  color: #1a1a1a;
+  font-weight: 600;
   padding: 2rem !important;
+}
+
+.watchlist-card :deep(.status-badge) {
+  font-size: 0.8125rem;
+  font-weight: 700;
 }
 
 @media (max-width: 1400px) {

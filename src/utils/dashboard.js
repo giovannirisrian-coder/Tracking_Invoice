@@ -14,7 +14,6 @@ import { parseNumber } from './formatters'
 import { normalizeCorrectionItems } from './rejections'
 
 const PIPELINE_STAGES = [
-  { key: 'so_entry', label: 'SO Entry Date', color: '#64748b' },
   { key: 'mscs', label: 'MSCS', color: '#3b82f6' },
   { key: 'sales_ssu0', label: `${DEPT_SALES}/SSU 0`, color: '#6366f1' },
   { key: 'ssu1', label: 'SSU I', color: '#8b5cf6' },
@@ -58,7 +57,6 @@ export const REJECTION_REASON_CATEGORIES = [
 ]
 
 const HANDOFF_DEFS = [
-  { key: 'so_to_mscs', label: 'SO Entry Date → MSCS', from: 'so_entry', to: 'mscs' },
   { key: 'mscs_to_sales_ssu0', label: `MSCS → ${DEPT_SALES}/SSU 0`, from: 'mscs', to: 'sales_ssu0' },
   { key: 'sales_ssu0_to_ssu1', label: `${DEPT_SALES}/SSU 0 → SSU I`, from: 'sales_ssu0', to: 'ssu1' },
   { key: 'ssu1_to_tax', label: 'SSU I → Tax Team', from: 'ssu1', to: 'tax' },
@@ -205,13 +203,7 @@ export function getCurrentPIC(tx) {
 
 export function normalizePipelineStage(tx) {
   const stage = tx.workflowStage
-  if (
-    (stage === WORKFLOW_STAGES.MSCS || !stage) &&
-    (tx.status === STATUSES.NEW || tx.status === STATUSES.DRAFT)
-  ) {
-    return 'so_entry'
-  }
-  if (stage === WORKFLOW_STAGES.MSCS) return 'mscs'
+  if (stage === WORKFLOW_STAGES.MSCS || !stage) return 'mscs'
   if ([WORKFLOW_STAGES.SALES, WORKFLOW_STAGES.SSU0, WORKFLOW_STAGES.PARALLEL].includes(stage)) {
     return 'sales_ssu0'
   }
@@ -433,13 +425,6 @@ function collectHandoffDurations(transactions) {
   const buckets = Object.fromEntries(HANDOFF_DEFS.map((h) => [h.key, []]))
 
   transactions.forEach((tx) => {
-    const soDate = getSoEntryDate(tx)
-    const mscsStart = getMscsStartDate(tx)
-    if (soDate && mscsStart) {
-      const soDays = calendarDaysBetween(soDate, mscsStart)
-      if (soDays != null) buckets.so_to_mscs.push(soDays)
-    }
-
     const history = (tx.approvalHistory || [])
       .filter((e) => e?.date && ['Submitted', 'Resubmitted', 'Approve', 'Completed'].includes(e.action))
       .slice()
@@ -482,23 +467,6 @@ export function formatProcessingDuration(days) {
   const hours = Math.round((days - wholeDays) * 24)
   if (hours <= 0) return `${wholeDays}d`
   return `${wholeDays}d ${hours}h`
-}
-
-function buildInvoiceTrend(transactions) {
-  const byMonth = {}
-  transactions.forEach((tx) => {
-    const period = getTransactionPeriod(tx)
-    if (!period) return
-    if (!byMonth[period]) {
-      byMonth[period] = { period, volume: 0, value: 0 }
-    }
-    byMonth[period].volume += 1
-    byMonth[period].value += getTransactionAmount(tx)
-  })
-  const trend = Object.values(byMonth).sort((a, b) => a.period.localeCompare(b.period))
-  const maxVolume = Math.max(...trend.map((t) => t.volume), 1)
-  const maxValue = Math.max(...trend.map((t) => t.value), 1)
-  return { trend, maxVolume, maxValue }
 }
 
 function buildStatusDistribution(transactions) {
@@ -685,9 +653,6 @@ export function buildDashboardMetrics(transactions, role = null) {
     0.1
   )
 
-  const { trend: invoiceTrend, maxVolume: maxTrendVolume, maxValue: maxTrendValue } =
-    buildInvoiceTrend(transactions)
-
   const statusDistribution = buildStatusDistribution(transactions)
   const rejectionReasons = buildRejectionReasonDistribution(transactions)
   const rejectionTotal = rejectionReasons.reduce((sum, item) => sum + item.count, 0)
@@ -736,9 +701,6 @@ export function buildDashboardMetrics(transactions, role = null) {
     maxAgingCustomer,
     processingByActivity,
     maxHandoffDays,
-    invoiceTrend,
-    maxTrendVolume,
-    maxTrendValue,
     statusDistribution,
     rejectionReasons,
     rejectionTotal,

@@ -156,17 +156,17 @@ function agingClass(days) {
 
 .modal-heading h3 {
   margin: 0;
-  font-size: 1.0625rem;
-  font-weight: 700;
-  color: #111827;
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: #000000;
 }
 
 .modal-count {
   display: inline-block;
   margin-top: 0.25rem;
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: #6b7280;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: #1a1a1a;
 }
 
 .close-btn {
@@ -174,7 +174,7 @@ function agingClass(days) {
   border: none;
   font-size: 1.5rem;
   cursor: pointer;
-  color: #6b7280;
+  color: #1a1a1a;
   line-height: 1;
   padding: 0.125rem;
   border-radius: 0.375rem;
@@ -200,17 +200,17 @@ function agingClass(days) {
 .data-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.8125rem;
+  font-size: 1rem;
 }
 
 .data-table th {
   text-align: left;
-  padding: 0.75rem 1rem;
-  font-weight: 600;
-  color: #6b7280;
+  padding: 1rem 1.125rem;
+  font-weight: 800;
+  color: #000000;
   border-bottom: 1px solid #e5e7eb;
   white-space: nowrap;
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   text-transform: uppercase;
   letter-spacing: 0.03em;
   background: #f9fafb;
@@ -220,10 +220,15 @@ function agingClass(days) {
 }
 
 .data-table td {
-  padding: 0.875rem 1rem;
+  padding: 1rem 1.125rem;
   border-bottom: 1px solid #f3f4f6;
-  color: #374151;
+  color: #1a1a1a;
   vertical-align: middle;
+}
+
+.data-table :deep(.status-badge) {
+  font-size: 0.8125rem;
+  font-weight: 700;
 }
 
 .data-table tbody tr:hover {
@@ -231,8 +236,8 @@ function agingClass(days) {
 }
 
 .invoice-link {
-  color: #2563eb;
-  font-weight: 600;
+  color: #1d4ed8;
+  font-weight: 700;
   text-decoration: none;
 }
 
@@ -247,20 +252,20 @@ function agingClass(days) {
 
 .pic-badge {
   display: inline-block;
-  padding: 0.2rem 0.6rem;
+  padding: 0.3rem 0.7rem;
   background: #f3f4f6;
   border-radius: 0.375rem;
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: #4b5563;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: #1a1a1a;
 }
 
 .aging-badge {
   display: inline-block;
-  padding: 0.2rem 0.6rem;
+  padding: 0.3rem 0.7rem;
   border-radius: 9999px;
-  font-size: 0.6875rem;
-  font-weight: 600;
+  font-size: 0.875rem;
+  font-weight: 700;
 }
 
 .aging-ok { background: #dcfce7; color: #166534; }
@@ -271,13 +276,13 @@ function agingClass(days) {
 .action-btn {
   display: inline-flex;
   padding: 0.25rem;
-  color: #9ca3af;
+  color: #1a1a1a;
   border-radius: 0.25rem;
   transition: color 0.15s, background 0.15s;
 }
 
 .action-btn:hover {
-  color: #374151;
+  color: #000000;
   background: #f3f4f6;
 }
 
@@ -288,7 +293,8 @@ function agingClass(days) {
 
 .empty-row {
   text-align: center;
-  color: #9ca3af;
+  color: #1a1a1a;
+  font-weight: 600;
   padding: 2.5rem 1rem !important;
 }
 
@@ -307,8 +313,8 @@ function agingClass(days) {
   border: 1px solid #d1d5db;
   border-radius: 0.5rem;
   background: white;
-  color: #374151;
-  font-size: 0.8125rem;
+  color: #1a1a1a;
+  font-size: 0.9375rem;
   font-weight: 600;
   cursor: pointer;
   transition: background 0.15s, border-color 0.15s;
