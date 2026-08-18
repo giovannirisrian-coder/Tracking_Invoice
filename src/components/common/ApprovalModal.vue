@@ -35,20 +35,20 @@
             </div>
           </div>
 
-          <div v-if="showPic && decision === 'Reject'" class="form-group">
-            <label class="form-label">PIC <span class="required">*</span></label>
+          <div v-if="showTreasury2Correction && decision === 'Reject'" class="form-group">
+            <label class="form-label">Correction <span class="required">*</span></label>
             <div class="radio-group radio-group-wrap">
               <label class="radio-label">
-                <input type="radio" v-model="pic" :value="TREASURY2_PIC.MSCS" />
-                <span>MSCS</span>
+                <input type="radio" v-model="correction" :value="TREASURY2_CORRECTION.SHIPPING_DOC" />
+                <span>{{ TREASURY2_CORRECTION.SHIPPING_DOC }}</span>
               </label>
               <label class="radio-label">
-                <input type="radio" v-model="pic" :value="TREASURY2_PIC.SSU" />
-                <span>SSU</span>
+                <input type="radio" v-model="correction" :value="TREASURY2_CORRECTION.COMMERCIAL_INVOICE" />
+                <span>{{ TREASURY2_CORRECTION.COMMERCIAL_INVOICE }}</span>
               </label>
               <label class="radio-label">
-                <input type="radio" v-model="pic" :value="TREASURY2_PIC.BOTH" />
-                <span>MSCS and SSU</span>
+                <input type="radio" v-model="correction" :value="TREASURY2_CORRECTION.BOTH" />
+                <span>{{ TREASURY2_CORRECTION.BOTH }}</span>
               </label>
             </div>
           </div>
@@ -147,7 +147,7 @@
 
 <script setup>
 import { ref, computed, watch } from 'vue'
-import { TREASURY2_PIC } from '../../utils/workflow'
+import { TREASURY2_CORRECTION } from '../../utils/workflow'
 import FileUpload from './FileUpload.vue'
 import {
   MSCS_CORRECTION_FIELD_OPTIONS,
@@ -161,8 +161,8 @@ const props = defineProps({
   showCorrection: { type: Boolean, default: false },
   /** Hide Reject — used for MSCS II / SSU III Detail approvals */
   approveOnly: { type: Boolean, default: false },
-  /** Treasury II reject PIC routing */
-  showPic: { type: Boolean, default: false },
+  /** Treasury II reject correction routing (not Treasury I correction) */
+  showTreasury2Correction: { type: Boolean, default: false },
   /** When approving, require non-empty AWB (Treasury II) */
   requireAwb: { type: Boolean, default: false },
   awbNumber: { type: String, default: '' },
@@ -175,7 +175,6 @@ const emit = defineEmits(['close', 'submit'])
 const decision = ref('')
 const comment = ref('')
 const correction = ref('')
-const pic = ref('')
 const correctionItems = ref([createEmptyCorrectionItem()])
 
 const fieldOptions = MSCS_CORRECTION_FIELD_OPTIONS
@@ -183,6 +182,7 @@ const fieldOptions = MSCS_CORRECTION_FIELD_OPTIONS
 const isReject = computed(() => decision.value === 'Reject')
 const showCorrectionItems = computed(() =>
   props.itemizedShippingDoc &&
+  props.showCorrection &&
   isReject.value &&
   correction.value === 'Shipping Doc'
 )
@@ -197,8 +197,7 @@ const isValid = computed(() => {
     if (showCorrectionItems.value) {
       if (!hasCompleteCorrectionItem.value) return false
     } else if (!comment.value.trim()) return false
-    if (props.showCorrection && !correction.value) return false
-    if (props.showPic && !pic.value) return false
+    if ((props.showCorrection || props.showTreasury2Correction) && !correction.value) return false
   } else if (props.requireAwb && !props.awbNumber?.trim()) {
     return false
   }
@@ -210,7 +209,6 @@ watch(() => props.show, (val) => {
     decision.value = props.approveOnly ? 'Approve' : ''
     comment.value = ''
     correction.value = ''
-    pic.value = ''
     correctionItems.value = [createEmptyCorrectionItem()]
   }
 })
@@ -238,7 +236,6 @@ function submit() {
     decision: decision.value,
     comment: showCorrectionItems.value ? '' : comment.value,
     correction: correction.value || null,
-    pic: pic.value || null,
     correctionItems: showCorrectionItems.value ? correctionItems.value : [],
   })
 }

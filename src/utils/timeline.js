@@ -6,6 +6,7 @@ import {
   DEPT_SALES,
   DEPT_TREASURY,
   APPROVER_KEYS,
+  isTreasury2RejectReturn,
 } from './workflow'
 import { mockUsers } from '../data/mockData'
 import { getTimelineRejectionSummary } from './rejections'
@@ -167,7 +168,7 @@ export function buildApprovalTimeline(transaction) {
     steps.push(historyEntryToStep(entry))
   }
 
-  if (transaction.status === STATUSES.ON_APPROVAL) {
+  if (transaction.status === STATUSES.ON_APPROVAL || isTreasury2RejectReturn(transaction)) {
     steps.push(...getPendingSteps(transaction))
   }
 
@@ -186,7 +187,7 @@ export function buildApprovalTimeline(transaction) {
     }
   }
 
-  if (transaction.status === STATUSES.NEED_REVIEW) {
+  if (transaction.status === STATUSES.NEED_REVIEW && !isTreasury2RejectReturn(transaction)) {
     if (transaction.workflowStage === WORKFLOW_STAGES.MSCS) {
       steps.push({
         status: STEP_STATUS.PENDING,
@@ -272,6 +273,7 @@ export function getActiveStepperNodeId(transaction) {
 
   if (status === STATUSES.NEED_REVIEW) {
     if (workflowStage === WORKFLOW_STAGES.SSU1) return 'ssu1'
+    if (workflowStage === WORKFLOW_STAGES.PARALLEL_EXPORT) return 'parallel_export'
     return 'mscs'
   }
 

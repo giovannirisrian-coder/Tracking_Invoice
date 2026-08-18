@@ -10,6 +10,7 @@ import {
   getNextStageAfterApproval,
   handleNeedReview,
   handleTreasury2Reject,
+  getTreasury2CorrectionAssignedTo,
   mapApproverRoleToKey,
   getSSUApproverKey,
   isSSUReadOnlyStage,
@@ -119,7 +120,7 @@ export const useTransactionsStore = defineStore('transactions', () => {
     return result
   }
 
-  function processApproval(id, { role, decision, comment, correction, pic, correctionItems, userName = null }) {
+  function processApproval(id, { role, decision, comment, correction, correctionItems, userName = null }) {
     const tx = getById(id)
     if (!tx) return null
 
@@ -129,7 +130,6 @@ export const useTransactionsStore = defineStore('transactions', () => {
       comment: comment || '',
       date: new Date().toISOString().split('T')[0],
       correction: correction || null,
-      pic: pic || null,
       correctionItems: normalizeCorrectionItems(correctionItems),
       subStage: getHistorySubStage(tx, role),
       userName,
@@ -145,9 +145,10 @@ export const useTransactionsStore = defineStore('transactions', () => {
     const approvalHistory = [...(tx.approvalHistory || []), historyEntry]
 
     if (decision === 'Reject') {
-      // Treasury II: PIC routing back to MSCS II / SSU III (stays On Approval)
+      // Treasury II: correction routing back to MSCS II / SSU III (status Rejected)
       if (isTreasuryRole(role) && tx.workflowStage === WORKFLOW_STAGES.TREASURY2) {
-        const reviewResult = handleTreasury2Reject(pic)
+        historyEntry.assignedTo = getTreasury2CorrectionAssignedTo(correction)
+        const reviewResult = handleTreasury2Reject(correction)
         const result = updateTransaction(id, {
           ...reviewResult,
           approvalHistory,
@@ -161,8 +162,7 @@ export const useTransactionsStore = defineStore('transactions', () => {
       const approverKey = role === 'SSU' ? getSSUApproverKey(tx) : mapApproverRoleToKey(role, tx)
       const reviewResult = handleNeedReview(tx, approverKey, correction)
       historyEntry.assignedTo =
-        pic ||
-        (reviewResult.workflowStage === WORKFLOW_STAGES.SSU1 ? 'SSU' : 'MSCS')
+        reviewResult.workflowStage === WORKFLOW_STAGES.SSU1 ? 'SSU' : 'MSCS'
       const reviewUpdates = {
         ...reviewResult,
         approvalHistory,

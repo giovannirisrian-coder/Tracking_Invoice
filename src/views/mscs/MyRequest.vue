@@ -47,6 +47,7 @@ const transactions = computed(() => txStore.transactions)
 const statusOptions = [
   STATUSES.NEW,
   STATUSES.DRAFT,
+  STATUSES.NEED_APPROVAL,
   STATUSES.ON_APPROVAL,
   STATUSES.COMPLETED,
   STATUSES.NEED_REVIEW,

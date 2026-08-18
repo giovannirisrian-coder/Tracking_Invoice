@@ -27,11 +27,21 @@ export const APPROVER_KEYS = {
   TREASURY2: 'treasury2',
 }
 
-/** Treasury II reject PIC routing targets */
-export const TREASURY2_PIC = {
-  MSCS: 'MSCS',
-  SSU: 'SSU',
-  BOTH: 'MSCS and SSU',
+/**
+ * Treasury II reject correction options.
+ * Distinct from Treasury I `correction` routing in handleNeedReview.
+ */
+export const TREASURY2_CORRECTION = {
+  SHIPPING_DOC: 'Shipping Doc',
+  COMMERCIAL_INVOICE: 'Commercial Invoice',
+  BOTH: 'Shipping Doc and Commercial Invoice',
+}
+
+export function getTreasury2CorrectionAssignedTo(correction) {
+  if (correction === TREASURY2_CORRECTION.SHIPPING_DOC) return 'MSCS'
+  if (correction === TREASURY2_CORRECTION.COMMERCIAL_INVOICE) return 'SSU'
+  if (correction === TREASURY2_CORRECTION.BOTH) return 'MSCS and SSU'
+  return null
 }
 
 const LEGACY_DEPT_MAP = {
@@ -222,26 +232,26 @@ export function getNextStageAfterApproval(transaction, approverRole) {
   return { stage, pendingApprovals: transaction.pendingApprovals }
 }
 
-/** Treasury II reject → route back to selected PIC(s); stays On Approval */
-export function handleTreasury2Reject(pic) {
-  if (pic === TREASURY2_PIC.MSCS) {
+/** Treasury II reject → route back to selected correction target(s); status becomes Rejected */
+export function handleTreasury2Reject(correction) {
+  if (correction === TREASURY2_CORRECTION.SHIPPING_DOC) {
     return {
-      status: STATUSES.ON_APPROVAL,
+      status: STATUSES.NEED_REVIEW,
       workflowStage: WORKFLOW_STAGES.PARALLEL_EXPORT,
       pendingApprovals: [APPROVER_KEYS.MSCS2],
       correction: null,
     }
   }
-  if (pic === TREASURY2_PIC.SSU) {
+  if (correction === TREASURY2_CORRECTION.COMMERCIAL_INVOICE) {
     return {
-      status: STATUSES.ON_APPROVAL,
+      status: STATUSES.NEED_REVIEW,
       workflowStage: WORKFLOW_STAGES.PARALLEL_EXPORT,
       pendingApprovals: [APPROVER_KEYS.SSU3],
       correction: null,
     }
   }
   return {
-    status: STATUSES.ON_APPROVAL,
+    status: STATUSES.NEED_REVIEW,
     workflowStage: WORKFLOW_STAGES.PARALLEL_EXPORT,
     pendingApprovals: [APPROVER_KEYS.MSCS2, APPROVER_KEYS.SSU3],
     correction: null,
@@ -281,6 +291,11 @@ export function handleNeedReview(transaction, approverRole, correction = null) {
 
 export function isParallelExportStage(transaction) {
   return transaction?.workflowStage === WORKFLOW_STAGES.PARALLEL_EXPORT
+}
+
+/** Treasury II reject returns to MSCS II / SSU III with Rejected status */
+export function isTreasury2RejectReturn(transaction) {
+  return transaction?.status === STATUSES.NEED_REVIEW && isParallelExportStage(transaction)
 }
 
 export function isTreasury2Stage(transaction) {
@@ -326,11 +341,14 @@ export function getCurrentTeam(transaction) {
   if (status === STATUSES.NEW || status === STATUSES.DRAFT) return 'MSCS'
   if (status === STATUSES.COMPLETED) return ''
 
-  if (status === STATUSES.NEED_REVIEW) {
+  if (status === STATUSES.NEED_REVIEW && workflowStage !== WORKFLOW_STAGES.PARALLEL_EXPORT) {
     return workflowStage === WORKFLOW_STAGES.SSU1 ? 'SSU' : 'MSCS'
   }
 
-  if (![STATUSES.ON_APPROVAL, STATUSES.NEED_APPROVAL].includes(status)) return ''
+  if (
+    ![STATUSES.ON_APPROVAL, STATUSES.NEED_APPROVAL].includes(status) &&
+    !isTreasury2RejectReturn(transaction)
+  ) return ''
 
   if (workflowStage === WORKFLOW_STAGES.PARALLEL) {
     const pending = transaction.pendingApprovals || []
@@ -398,7 +416,7 @@ export function getMyApprovalDisplayStatus(role, transaction) {
 }
 
 export function canRoleActOnTransaction(role, transaction) {
-  if (transaction.status !== STATUSES.ON_APPROVAL) return false
+  if (transaction.status !== STATUSES.ON_APPROVAL && !isTreasury2RejectReturn(transaction)) return false
   const stage = transaction.workflowStage
   const pending = transaction.pendingApprovals || []
 

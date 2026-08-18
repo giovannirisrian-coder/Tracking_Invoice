@@ -1,4 +1,4 @@
-import { DEPT_SALES } from './workflow'
+import { DEPT_SALES, TREASURY2_CORRECTION } from './workflow'
 
 export const MSCS_CORRECTION_FIELD_OPTIONS = [
   'Calculation',
@@ -38,6 +38,7 @@ export function getAssignedToLabel(entry) {
   if (entry?.assignedTo) return entry.assignedTo
   if (entry?.pic) return entry.pic
   if (entry?.role === 'Tax') return 'SSU'
+  if (entry?.role === 'Treasury' && entry?.correction === TREASURY2_CORRECTION.BOTH) return 'MSCS and SSU'
   if (entry?.role === 'Treasury' && entry?.correction === 'Commercial Invoice') return 'SSU'
   if (entry?.role === 'Treasury' && entry?.correction === 'Shipping Doc') return 'MSCS'
   return 'MSCS'

@@ -115,7 +115,6 @@
             </div>
             <p v-if="entry.comment" class="history-comment">{{ entry.comment }}</p>
             <p v-if="entry.correction" class="history-correction">Correction: {{ entry.correction }}</p>
-            <p v-if="entry.pic" class="history-correction">PIC: {{ entry.pic }}</p>
           </div>
         </div>
       </section>

@@ -188,7 +188,7 @@
       :show="showModal"
       :title="`Approval - ${transaction.salesOrder}`"
       :show-correction="isInitialTreasuryStage"
-      :show-pic="isTreasury2Stage"
+      :show-treasury2-correction="isTreasury2Stage"
       :require-awb="isTreasury2Stage"
       :awb-number="form.awbNumber || ''"
       :itemized-shipping-doc="isInitialTreasuryStage"
@@ -558,7 +558,7 @@ function submitAndAdvance() {
   router.push('/my-approval')
 }
 
-function handleApproval({ decision, comment, correction, pic, correctionItems }) {
+function handleApproval({ decision, comment, correction, correctionItems }) {
   if (!transaction.value) {
     toastError(toastMessages.submitFailed)
     return
@@ -576,7 +576,6 @@ function handleApproval({ decision, comment, correction, pic, correctionItems })
     decision,
     comment,
     correction,
-    pic,
     correctionItems,
     userName: auth.currentUser?.name,
   })
