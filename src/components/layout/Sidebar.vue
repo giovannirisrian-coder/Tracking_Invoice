@@ -146,14 +146,21 @@ function handleLogout() {
 
 <style scoped>
 .sidebar {
+  position: sticky;
+  top: 0;
+  left: 0;
   width: 260px;
-  min-height: 100vh;
+  height: 100vh;
+  max-height: 100vh;
   background: linear-gradient(180deg, #1e3a5f 0%, #0f2744 100%);
   color: white;
   display: flex;
   flex-direction: column;
   transition: width 0.2s;
   flex-shrink: 0;
+  z-index: 40;
+  box-shadow: 2px 0 12px rgba(15, 39, 68, 0.28);
+  overflow: hidden;
 }
 .sidebar.collapsed { width: 68px; }
 .sidebar-header {
@@ -162,6 +169,7 @@ function handleLogout() {
   justify-content: space-between;
   padding: 1.25rem 1rem;
   border-bottom: 1px solid rgba(255,255,255,0.1);
+  flex-shrink: 0;
 }
 .logo {
   display: flex;
@@ -187,10 +195,12 @@ function handleLogout() {
 .toggle-btn svg { width: 1rem; height: 1rem; }
 .sidebar-nav {
   flex: 1;
+  min-height: 0;
   padding: 1rem 0.75rem;
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
+  overflow-y: auto;
 }
 .nav-item {
   display: flex;
@@ -217,6 +227,8 @@ function handleLogout() {
 .sidebar-footer {
   padding: 1rem;
   border-top: 1px solid rgba(255,255,255,0.1);
+  margin-top: auto;
+  flex-shrink: 0;
 }
 .user-info {
   display: flex;

@@ -43,7 +43,8 @@ const pageTitle = computed(() => {
 <style scoped>
 .app-layout {
   display: flex;
-  min-height: 100vh;
+  height: 100vh;
+  overflow: hidden;
   background: #f8fafc;
 }
 .main-content {
@@ -51,6 +52,8 @@ const pageTitle = computed(() => {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  min-height: 0;
+  overflow: hidden;
 }
 .page-header {
   display: flex;
@@ -60,6 +63,7 @@ const pageTitle = computed(() => {
   padding: 1.5rem 2rem;
   background: white;
   border-bottom: 1px solid #e5e7eb;
+  flex-shrink: 0;
 }
 .page-title {
   margin: 0;
@@ -76,7 +80,8 @@ const pageTitle = computed(() => {
 .page-body {
   flex: 1;
   padding: 1.5rem 2rem;
-  overflow-x: auto;
+  overflow: auto;
+  overscroll-behavior: contain;
 }
 @media (max-width: 768px) {
   .page-header { padding: 1rem; }
