@@ -1064,7 +1064,7 @@ export const mockTransactions = [
     approvalHistory: [
       { role: 'MSCS', action: 'Submitted', comment: 'Domestic submission', date: '2025-06-25', userName: 'Siti Rahayu' },
       { role: 'Sales', action: 'Approve', comment: 'Sales order OK', date: '2025-06-26', userName: 'Budi Santoso' },
-      { role: 'SSU', action: 'Reject', subStage: 'SSU 0', comment: 'Missing COA document — please upload and resubmit', date: '2025-06-27', userName: 'Dewi Lestari' },
+      { role: 'SSU', action: 'Reject', subStage: 'SSU 0', comment: 'Missing COA document — please upload and resubmit', rejectionReasonTags: ['Commercial Invoice'], date: '2025-06-27', userName: 'Dewi Lestari' },
     ],
   }),
   createTransaction({
@@ -1424,7 +1424,7 @@ export const mockTransactions = [
     returnPath: RETURN_PATHS.INITIAL,
     approvalHistory: [
       { role: 'MSCS', action: 'Submitted', comment: 'Domestic parallel submission', date: '2025-07-17', userName: 'Gita Permata' },
-      { role: 'Sales', action: 'Reject', comment: 'Sales order value mismatch — please verify calculation sheet', date: '2025-07-18', userName: 'Budi Santoso' },
+      { role: 'Sales', action: 'Reject', comment: 'Sales order value mismatch — please verify calculation sheet', rejectionReasonTags: ['Commercial Invoice'], date: '2025-07-18', userName: 'Budi Santoso' },
     ],
   }),
   // ── Rejected → MSCS (returned from SSU II) ──
@@ -1465,7 +1465,7 @@ export const mockTransactions = [
       { role: 'SSU', action: 'Approve', subStage: 'SSU 0', comment: 'Documents verified', date: '2025-07-20', userName: 'Dewi Lestari' },
       { role: 'SSU', action: 'Approve', subStage: 'SSU I', comment: 'Invoice details confirmed', date: '2025-07-21', userName: 'Dewi Lestari', invoiceNumber: 'INV-2025-ID-0156' },
       { role: 'Tax', action: 'Approve', comment: 'Tax compliance check passed', date: '2025-07-21', userName: 'Eko Prasetyo' },
-      { role: 'SSU', action: 'Reject', subStage: 'SSU II', comment: 'Invoice value does not match tax request — please revise MSCS calculation', date: '2025-07-21', userName: 'Dewi Lestari' },
+      { role: 'SSU', action: 'Reject', subStage: 'SSU II', comment: 'Invoice value does not match tax request — please revise MSCS calculation', rejectionReasonTags: ['Commercial Invoice'], date: '2025-07-21', userName: 'Dewi Lestari' },
     ],
   }),
   // ── Rejected → MSCS (Treasury — Shipping Doc correction) ──
@@ -1526,6 +1526,7 @@ export const mockTransactions = [
             comment: 'Recheck the shipment reference used in the treasury calculation sheet.',
           },
         ],
+        rejectionReasonTags: ['Bill of Lading', 'Calculation'],
         assignedTo: 'MSCS',
         date: '2025-07-24',
         userName: 'Fitri Handayani',
@@ -1569,7 +1570,7 @@ export const mockTransactions = [
       { role: 'MSCS', action: 'Submitted', comment: 'France export transaction', date: '2025-07-25', userName: 'Siti Rahayu' },
       { role: 'SSU', action: 'Approve', subStage: 'SSU 0', comment: 'Shipping docs verified', date: '2025-07-26', userName: 'Dewi Lestari' },
       { role: 'SSU', action: 'Approve', subStage: 'SSU I', comment: 'Commercial invoice issued — INV-2025-FR-0034', date: '2025-07-27', userName: 'Dewi Lestari', invoiceNumber: 'INV-2025-FR-0034' },
-      { role: 'Treasury', action: 'Reject', comment: 'Commercial invoice currency mismatch — please correct invoice details', correction: 'Commercial Invoice', date: '2025-07-27', userName: 'Fitri Handayani' },
+      { role: 'Treasury', action: 'Reject', comment: 'Commercial invoice currency mismatch — please correct invoice details', correction: 'Commercial Invoice', rejectionReasonTags: ['Commercial Invoice'], date: '2025-07-27', userName: 'Fitri Handayani' },
     ],
   }),
   // ── New Export (MSCS) ──
@@ -1888,7 +1889,7 @@ export const mockTransactions = [
     approvalHistory: [
       { role: 'MSCS', action: 'Submitted', comment: 'Domestic submission — WIKA project', date: '2025-08-17', userName: 'Gita Permata' },
       { role: 'Sales', action: 'Approve', comment: '', date: '2025-08-17', userName: 'Budi Santoso' },
-      { role: 'SSU', action: 'Reject', subStage: 'SSU 0', comment: 'Missing COA document — please upload and resubmit', date: '2025-08-18', userName: 'Dewi Lestari' },
+      { role: 'SSU', action: 'Reject', subStage: 'SSU 0', comment: 'Missing COA document — please upload and resubmit', rejectionReasonTags: ['Commercial Invoice'], date: '2025-08-18', userName: 'Dewi Lestari' },
     ],
   }),
   // ── Rejected → SSU I (returned from Tax Team) ──
@@ -1927,7 +1928,7 @@ export const mockTransactions = [
       { role: 'Sales', action: 'Approve', comment: 'Sales order confirmed', date: '2025-08-19', userName: 'Budi Santoso' },
       { role: 'SSU', action: 'Approve', subStage: 'SSU 0', comment: 'Documents verified', date: '2025-08-20', userName: 'Dewi Lestari' },
       { role: 'SSU', action: 'Approve', subStage: 'SSU I', comment: 'Invoice issued — INV-2025-ID-0228', date: '2025-08-21', userName: 'Dewi Lestari' },
-      { role: 'Tax', action: 'Reject', comment: 'Withholding tax classification incorrect — please revise invoice tax treatment and resubmit', date: '2025-08-22', userName: 'Eko Prasetyo' },
+      { role: 'Tax', action: 'Reject', comment: 'Withholding tax classification incorrect — please revise invoice tax treatment and resubmit', rejectionReasonTags: ['Commercial Invoice'], date: '2025-08-22', userName: 'Eko Prasetyo' },
     ],
   }),
 ].map((tx) => {

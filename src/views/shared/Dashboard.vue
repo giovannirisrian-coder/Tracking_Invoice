@@ -188,7 +188,7 @@
 
       <div class="card chart-card">
         <h2 class="section-title">Rejection Reason</h2>
-        <p class="section-subtitle">Itemized rejections from Treasury and other nodes</p>
+        <p class="section-subtitle">Tag occurrences from currently rejected invoices</p>
         <div v-if="metrics.rejectionTotal" class="status-chart">
           <div class="donut" :style="{ background: rejectionGradient }">
             <div class="donut-hole">

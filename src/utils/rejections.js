@@ -1,5 +1,11 @@
 import { DEPT_SALES, TREASURY2_CORRECTION } from './workflow'
 
+/** Standard rejection reason metadata tags for analytics and timeline display */
+export const REJECTION_REASON_TAG = {
+  COMMERCIAL_INVOICE: 'Commercial Invoice',
+  SHIPPING_DOC: 'Shipping Doc',
+}
+
 export const MSCS_CORRECTION_FIELD_OPTIONS = [
   'Calculation',
   'Bill of Lading',
@@ -7,6 +13,34 @@ export const MSCS_CORRECTION_FIELD_OPTIONS = [
   'Analysis Result Unloading',
   'LC',
   'Others',
+]
+
+const MSCS_FIELD_CHART_COLORS = {
+  Calculation: '#f59e0b',
+  'Bill of Lading': '#6366f1',
+  'Analysis Result Loading': '#8b5cf6',
+  'Analysis Result Unloading': '#a855f7',
+  LC: '#10b981',
+  Others: '#64748b',
+}
+
+/** Pie chart categories — MSCS itemized fields plus standard doc-type tags */
+export const REJECTION_REASON_CHART_CATEGORIES = [
+  {
+    key: REJECTION_REASON_TAG.COMMERCIAL_INVOICE,
+    label: REJECTION_REASON_TAG.COMMERCIAL_INVOICE,
+    color: '#ef4444',
+  },
+  {
+    key: REJECTION_REASON_TAG.SHIPPING_DOC,
+    label: REJECTION_REASON_TAG.SHIPPING_DOC,
+    color: '#3b82f6',
+  },
+  ...MSCS_CORRECTION_FIELD_OPTIONS.map((field) => ({
+    key: field,
+    label: field,
+    color: MSCS_FIELD_CHART_COLORS[field] || '#94a3b8',
+  })),
 ]
 
 export function createEmptyCorrectionItem() {
@@ -67,6 +101,64 @@ export function getRejectionAttachments(entry) {
   return attachments
 }
 
+/**
+ * Derive standardized rejection reason tags from a reject history entry.
+ * Treasury Shipping Doc → MSCS uses itemized MSCS field names (one tag per item).
+ * Treasury II "both" correction yields Shipping Doc + Commercial Invoice.
+ */
+export function deriveRejectionReasonTags(entry) {
+  if (!entry || entry.action !== 'Reject') return []
+
+  const { role, subStage, correction, correctionItems } = entry
+  const items = normalizeCorrectionItems(correctionItems)
+
+  if (role === 'Treasury' && subStage === 'Treasury II') {
+    if (correction === TREASURY2_CORRECTION.SHIPPING_DOC) {
+      return [REJECTION_REASON_TAG.SHIPPING_DOC]
+    }
+    if (correction === TREASURY2_CORRECTION.COMMERCIAL_INVOICE) {
+      return [REJECTION_REASON_TAG.COMMERCIAL_INVOICE]
+    }
+    if (correction === TREASURY2_CORRECTION.BOTH) {
+      return [REJECTION_REASON_TAG.SHIPPING_DOC, REJECTION_REASON_TAG.COMMERCIAL_INVOICE]
+    }
+    return []
+  }
+
+  if (role === 'Treasury') {
+    if (correction === 'Shipping Doc') {
+      const fields = items.map((item) => item.field).filter(Boolean)
+      return fields.length ? fields : [REJECTION_REASON_TAG.SHIPPING_DOC]
+    }
+    if (correction === 'Commercial Invoice') {
+      return [REJECTION_REASON_TAG.COMMERCIAL_INVOICE]
+    }
+  }
+
+  if (role === 'Tax') return [REJECTION_REASON_TAG.COMMERCIAL_INVOICE]
+  if (role === DEPT_SALES) return [REJECTION_REASON_TAG.COMMERCIAL_INVOICE]
+
+  if (role === 'SSU') {
+    if (subStage === 'SSU 0' || subStage === 'SSU II') {
+      return [REJECTION_REASON_TAG.COMMERCIAL_INVOICE]
+    }
+  }
+
+  return [REJECTION_REASON_TAG.COMMERCIAL_INVOICE]
+}
+
+export function getRejectionReasonTags(entry) {
+  if (Array.isArray(entry?.rejectionReasonTags) && entry.rejectionReasonTags.length) {
+    return entry.rejectionReasonTags
+  }
+  return deriveRejectionReasonTags(entry)
+}
+
+export function formatRejectionReasonTags(tags) {
+  if (!tags?.length) return ''
+  return tags.join(', ')
+}
+
 export function getRejectionReason(entry) {
   const items = normalizeCorrectionItems(entry?.correctionItems)
   if (items.length) {
@@ -85,6 +177,7 @@ export function getRejectionHistory(transaction) {
       id: entry.id || `${transaction?.id || 'tx'}-reject-${index}`,
       assignedTo: getAssignedToLabel(entry),
       rejectedBy: formatRejectedBy(entry),
+      rejectionReasonTags: getRejectionReasonTags(entry),
       reason: getRejectionReason(entry),
       attachments: getRejectionAttachments(entry),
     }))
@@ -97,19 +190,27 @@ export function getLatestRejection(transaction) {
 }
 
 export function getTimelineRejectionSummary(entry) {
+  const tags = getRejectionReasonTags(entry)
+  const tagPrefix = tags.length
+    ? `Rejection Reason: ${formatRejectionReasonTags(tags)}`
+    : null
+
   const items = normalizeCorrectionItems(entry?.correctionItems)
-  if (!items.length) return entry?.comment || null
+  let detail = entry?.comment?.trim() || null
 
-  const summary = items
-    .slice(0, 2)
-    .map((item) => `${item.field}: ${item.comment.trim()}`)
-    .join(' | ')
+  if (items.length) {
+    const summary = items
+      .slice(0, 2)
+      .map((item) => `${item.field}: ${item.comment.trim()}`)
+      .join(' | ')
 
-  if (items.length > 2) {
-    return `${summary} | +${items.length - 2} more item${items.length - 2 === 1 ? '' : 's'}`
+    detail = items.length > 2
+      ? `${summary} | +${items.length - 2} more item${items.length - 2 === 1 ? '' : 's'}`
+      : summary
   }
 
-  return summary
+  if (tagPrefix && detail) return `${tagPrefix} — ${detail}`
+  return tagPrefix || detail
 }
 
 export function getRoleHistoryLabel(role) {

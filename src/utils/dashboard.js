@@ -11,7 +11,10 @@ import {
   isTreasuryRole,
 } from './workflow'
 import { parseNumber } from './formatters'
-import { normalizeCorrectionItems } from './rejections'
+import {
+  getRejectionReasonTags,
+  REJECTION_REASON_CHART_CATEGORIES,
+} from './rejections'
 
 const PIPELINE_STAGES = [
   { key: 'mscs', label: 'MSCS', color: '#3b82f6' },
@@ -49,12 +52,7 @@ const STATUS_CHART_COLORS = {
   [STATUSES.NEED_REVIEW]: '#ef4444',
 }
 
-export const REJECTION_REASON_CATEGORIES = [
-  { key: 'wrong_calculation', label: 'Wrong Calculation', color: '#f59e0b' },
-  { key: 'missing_result_analysis', label: 'Missing Result Analysis', color: '#8b5cf6' },
-  { key: 'missing_bl', label: 'Missing BL', color: '#3b82f6' },
-  { key: 'wrong_tax', label: 'Wrong Tax', color: '#ef4444' },
-]
+export const REJECTION_REASON_CATEGORIES = REJECTION_REASON_CHART_CATEGORIES
 
 const HANDOFF_DEFS = [
   { key: 'mscs_to_sales_ssu0', label: `MSCS → ${DEPT_SALES}/SSU 0`, from: 'mscs', to: 'sales_ssu0' },
@@ -482,62 +480,23 @@ function buildStatusDistribution(transactions) {
   })
 }
 
-function categorizeRejectionField(field) {
-  const value = (field || '').toLowerCase()
-  if (value.includes('calculation')) return 'wrong_calculation'
-  if (value.includes('bill of lading') || value === 'bl') return 'missing_bl'
-  if (value.includes('analysis')) return 'missing_result_analysis'
-  return null
-}
-
-function categorizeRejectionText(text) {
-  const value = (text || '').toLowerCase()
-  if (/withholding tax|tax classification|tax treatment|wrong tax|\bppn\b|\bvat\b/.test(value)) {
-    return 'wrong_tax'
-  }
-  if (/bill of lading|\bb\/l\b|missing bl|shipping doc/.test(value)) return 'missing_bl'
-  if (/analysis result|missing coa|\bcoa\b|result analysis/.test(value)) {
-    return 'missing_result_analysis'
-  }
-  if (/calculat|currency mismatch|value mismatch/.test(value)) return 'wrong_calculation'
-  return null
-}
-
-function collectRejectionCategoryKeys(entry) {
-  const items = normalizeCorrectionItems(entry?.correctionItems)
-  if (items.length) {
-    return items
-      .map((item) => categorizeRejectionField(item.field) || categorizeRejectionText(item.comment))
-      .filter(Boolean)
-  }
-
-  if (entry?.role === 'Tax') {
-    return [categorizeRejectionText(entry.comment) || 'wrong_tax']
-  }
-  if (entry?.correction === 'Shipping Doc') {
-    return [categorizeRejectionText(entry.comment) || 'missing_bl']
-  }
-
-  const fromText = categorizeRejectionText(
-    [entry?.correction, entry?.comment].filter(Boolean).join(' ')
-  )
-  return fromText ? [fromText] : []
-}
-
 function buildRejectionReasonDistribution(transactions) {
-  const counts = Object.fromEntries(REJECTION_REASON_CATEGORIES.map((c) => [c.key, 0]))
+  const rejectedTxs = transactions.filter((tx) => tx.status === STATUSES.NEED_REVIEW)
+  const counts = Object.fromEntries(REJECTION_REASON_CHART_CATEGORIES.map((c) => [c.key, 0]))
 
-  transactions.forEach((tx) => {
+  rejectedTxs.forEach((tx) => {
     const rejects = (tx.approvalHistory || []).filter((entry) => entry.action === 'Reject')
     rejects.forEach((entry) => {
-      collectRejectionCategoryKeys(entry).forEach((key) => {
-        if (counts[key] != null) counts[key] += 1
+      getRejectionReasonTags(entry).forEach((tag) => {
+        if (counts[tag] != null) counts[tag] += 1
       })
     })
   })
 
-  const total = Object.values(counts).reduce((sum, n) => sum + n, 0) || 1
-  return REJECTION_REASON_CATEGORIES.map((category) => ({
+  const visibleCategories = REJECTION_REASON_CHART_CATEGORIES.filter((c) => counts[c.key] > 0)
+  const total = visibleCategories.reduce((sum, c) => sum + counts[c.key], 0) || 1
+
+  return visibleCategories.map((category) => ({
     ...category,
     count: counts[category.key],
     percentage: Math.round((counts[category.key] / total) * 100),

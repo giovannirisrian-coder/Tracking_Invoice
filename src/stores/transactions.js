@@ -16,7 +16,7 @@ import {
   isSSUReadOnlyStage,
   isTreasuryRole,
 } from '../utils/workflow'
-import { normalizeCorrectionItems } from '../utils/rejections'
+import { normalizeCorrectionItems, deriveRejectionReasonTags } from '../utils/rejections'
 
 function getSSUSubStageLabel(tx) {
   const stage = tx.workflowStage
@@ -145,6 +145,8 @@ export const useTransactionsStore = defineStore('transactions', () => {
     const approvalHistory = [...(tx.approvalHistory || []), historyEntry]
 
     if (decision === 'Reject') {
+      historyEntry.rejectionReasonTags = deriveRejectionReasonTags(historyEntry)
+
       // Treasury II: correction routing back to MSCS II / SSU III (status Rejected)
       if (isTreasuryRole(role) && tx.workflowStage === WORKFLOW_STAGES.TREASURY2) {
         historyEntry.assignedTo = getTreasury2CorrectionAssignedTo(correction)

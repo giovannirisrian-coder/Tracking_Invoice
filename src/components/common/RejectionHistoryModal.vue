@@ -31,6 +31,10 @@
                   <label>Correction</label>
                   <p>{{ entry.correction || '-' }}</p>
                 </div>
+                <div v-if="entry.rejectionReasonTags?.length">
+                  <label>Rejection Reason</label>
+                  <p>{{ entry.rejectionReasonTags.join(', ') }}</p>
+                </div>
               </div>
 
               <div class="history-block">
