@@ -526,6 +526,83 @@ function findOldestPending(transactions, today) {
   }
 }
 
+const CIF_ONLY_CUSTOMERS = ['Jawa Power', 'Energi Sinar Bara', 'Sinergi Laksana Bara Mas']
+
+function getIncotermCategory(tx) {
+  if (tx.transactionType === 'Export' && tx.incoterms === 'FOB') return 'exportFob'
+  if (tx.transactionType === 'Domestic' && tx.incoterms === 'FOB') return 'domesticFob'
+  if (tx.transactionType === 'Domestic' && tx.incoterms === 'CIF') return 'domesticCif'
+  return null
+}
+
+function avgDaysForGroup(txs, getDaysFn) {
+  const vals = txs.map((tx) => getDaysFn(tx)).filter((d) => d != null)
+  return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null
+}
+
+/** SO Entry Date → Treasury completion for completed invoices only. */
+function getSoToTreasuryDays(tx) {
+  if (tx.status !== STATUSES.COMPLETED) return null
+  const start = getSoEntryDate(tx)
+  const end = getTreasuryCompletionDate(tx)
+  if (!start || !end) return null
+  return calendarDaysBetween(start, end)
+}
+
+/** BL Date → Treasury completion for completed invoices only. */
+function getBlToTreasuryCompletedDays(tx) {
+  if (tx.status !== STATUSES.COMPLETED) return null
+  return getBlToTreasuryDays(tx)
+}
+
+/** BL Date → Invoice Entry Date (calendar days). */
+export function getBlToInvoiceEntryDays(tx) {
+  const blDate = tx?.billOfLoadingDate
+  const invoiceEntry = tx?.invoiceEntryDate
+  if (!blDate || !invoiceEntry) return null
+  return calendarDaysBetween(blDate, invoiceEntry)
+}
+
+const BL_TO_INVOICE_TARGETS = {
+  exportFob: 5,
+  domesticFob: 14,
+  domesticCif: 25,
+}
+
+function buildBlToInvoiceEntryChart(transactions) {
+  const groups = { exportFob: [], domesticFob: [], domesticCif: [] }
+
+  transactions.forEach((tx) => {
+    const cat = getIncotermCategory(tx)
+    if (!cat) return
+    if (cat === 'domesticFob' && CIF_ONLY_CUSTOMERS.includes(tx.customer)) return
+    if (cat === 'domesticCif' && !CIF_ONLY_CUSTOMERS.includes(tx.customer)) return
+    const days = getBlToInvoiceEntryDays(tx)
+    if (days != null) groups[cat].push(days)
+  })
+
+  const categories = [
+    { key: 'exportFob', label: 'Export FOB' },
+    { key: 'domesticFob', label: 'Domestic FOB' },
+    { key: 'domesticCif', label: 'Domestic CIF' },
+  ]
+
+  return categories.map((c) => {
+    const vals = groups[c.key]
+    const actual = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 0
+    const target = BL_TO_INVOICE_TARGETS[c.key]
+    const achievement = target > 0 ? Math.min(Math.max(2 - (actual / target), 0), 1) : 0
+    return {
+      ...c,
+      actual: Math.round(actual * 10) / 10,
+      target,
+      achievementPct: Math.round(achievement * 100),
+      barColor: achievement >= 1 ? '#16a34a' : '#dc2626',
+      count: vals.length,
+    }
+  })
+}
+
 export function buildDashboardMetrics(transactions, role = null) {
   const today = new Date()
   const active = transactions.filter((tx) => tx.status !== STATUSES.COMPLETED)
@@ -533,13 +610,36 @@ export function buildDashboardMetrics(transactions, role = null) {
   const totalInvoiceValue = transactions.reduce((sum, tx) => sum + getTransactionAmount(tx), 0)
   const totalInvoiceCount = transactions.length
 
+  const exportTxs = transactions.filter((tx) => tx.transactionType === 'Export')
+  const domesticTxs = transactions.filter((tx) => tx.transactionType === 'Domestic')
+  const totalInvoiceValueExport = exportTxs.reduce((sum, tx) => sum + getTransactionAmount(tx), 0)
+  const totalInvoiceValueDomestic = domesticTxs.reduce((sum, tx) => sum + getTransactionAmount(tx), 0)
+
+  const completedTxs = transactions.filter((tx) => tx.status === STATUSES.COMPLETED)
+  const completedByCategory = {
+    exportFob: completedTxs.filter((tx) => getIncotermCategory(tx) === 'exportFob'),
+    domesticFob: completedTxs.filter((tx) => getIncotermCategory(tx) === 'domesticFob'),
+    domesticCif: completedTxs.filter((tx) => getIncotermCategory(tx) === 'domesticCif'),
+  }
+
+  const avgSoToTreasury = {
+    exportFob: avgDaysForGroup(completedByCategory.exportFob, getSoToTreasuryDays),
+    domesticFob: avgDaysForGroup(completedByCategory.domesticFob, getSoToTreasuryDays),
+    domesticCif: avgDaysForGroup(completedByCategory.domesticCif, getSoToTreasuryDays),
+  }
+
+  const avgBlToTreasury = {
+    exportFob: avgDaysForGroup(completedByCategory.exportFob, getBlToTreasuryCompletedDays),
+    domesticFob: avgDaysForGroup(completedByCategory.domesticFob, getBlToTreasuryCompletedDays),
+    domesticCif: avgDaysForGroup(completedByCategory.domesticCif, getBlToTreasuryCompletedDays),
+  }
+
   const pendingApproval = transactions.filter((tx) => isPendingApproval(tx)).length
   const pendingPercentage = pctOf(pendingApproval, totalInvoiceCount)
   const readyForPayment = transactions.filter((tx) => isReadyForPayment(tx)).length
   const rejectedCount = transactions.filter((tx) => isRejected(tx)).length
   const rejectedPercentage = pctOf(rejectedCount, totalInvoiceCount)
 
-  const completedTxs = transactions.filter((tx) => tx.status === STATUSES.COMPLETED)
   const completedCount = completedTxs.length
   const completedPercentage = pctOf(completedCount, totalInvoiceCount)
 
@@ -551,6 +651,8 @@ export function buildDashboardMetrics(transactions, role = null) {
     : 0
 
   const oldestPending = findOldestPending(transactions, today)
+
+  const blToInvoiceEntryChart = buildBlToInvoiceEntryChart(transactions)
 
   const pipelineTotal = transactions.length || 1
   const pipeline = PIPELINE_STAGES.map((stage) => {
@@ -637,6 +739,8 @@ export function buildDashboardMetrics(transactions, role = null) {
     kpis: {
       totalInvoiceValue,
       totalInvoiceCount,
+      totalInvoiceValueExport,
+      totalInvoiceValueDomestic,
       pendingApproval,
       pendingPercentage,
       readyForPayment,
@@ -646,7 +750,10 @@ export function buildDashboardMetrics(transactions, role = null) {
       completedPercentage,
       avgProcessingTime,
       oldestPending,
+      avgSoToTreasury,
+      avgBlToTreasury,
     },
+    blToInvoiceEntryChart,
     pipeline,
     docsLeadTime,
     stageLeadTime,
@@ -782,4 +889,14 @@ export function formatCompactCurrency(value) {
     return `Rp ${(value / 1_000_000).toFixed(1)}M`
   }
   return `Rp ${new Intl.NumberFormat('en-US').format(Math.round(value))}`
+}
+
+export function formatCompactUsd(value) {
+  if (value >= 1_000_000) {
+    return `$ ${(value / 1_000_000).toFixed(1)}M`
+  }
+  if (value >= 1_000) {
+    return `$ ${(value / 1_000).toFixed(1)}K`
+  }
+  return `$ ${new Intl.NumberFormat('en-US').format(Math.round(value))}`
 }

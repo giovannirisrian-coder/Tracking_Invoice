@@ -246,6 +246,55 @@
       </div>
     </section>
 
+    <!-- Processing Time: BL Date to Invoice Entry Date -->
+    <section class="card chart-card bl-invoice-chart-card">
+      <h2 class="section-title">Processing Time (BL Date to Invoice Entry Date)</h2>
+      <p class="section-subtitle">
+        Average calendar days from B/L Date to Invoice Entry Date — Actual vs. Target
+      </p>
+      <div class="bl-invoice-chart">
+        <div
+          v-for="cat in metrics.blToInvoiceEntryChart"
+          :key="cat.key"
+          class="bl-cat-group"
+        >
+          <div class="bl-bars-wrapper">
+            <div class="bl-bar-pair">
+              <div class="bl-bar-col">
+                <span class="bl-bar-value" :style="{ color: cat.barColor }">{{ cat.actual }}</span>
+                <div class="bl-bar-track">
+                  <div
+                    class="bl-bar-fill"
+                    :style="{
+                      height: `${Math.min((cat.actual / Math.max(cat.target, cat.actual, 1)) * 100, 100)}%`,
+                      background: cat.barColor,
+                    }"
+                  ></div>
+                </div>
+                <span class="bl-bar-tag">Actual</span>
+              </div>
+              <div class="bl-bar-col">
+                <span class="bl-bar-value target-value">{{ cat.target }}</span>
+                <div class="bl-bar-track">
+                  <div
+                    class="bl-bar-fill"
+                    :style="{
+                      height: `${Math.min((cat.target / Math.max(cat.target, cat.actual, 1)) * 100, 100)}%`,
+                      background: '#94a3b8',
+                    }"
+                  ></div>
+                </div>
+                <span class="bl-bar-tag">Target</span>
+              </div>
+            </div>
+          </div>
+          <span class="bl-cat-label">{{ cat.label }}</span>
+          <span class="bl-achievement" :style="{ color: cat.barColor }">{{ cat.achievementPct }}%</span>
+          <span class="bl-cat-count">{{ cat.count }} invoice{{ cat.count === 1 ? '' : 's' }}</span>
+        </div>
+      </div>
+    </section>
+
     <!-- Customers / PIC -->
     <section class="charts-grid charts-grid-2">
       <div class="card chart-card">
@@ -361,6 +410,7 @@ import {
   DEFAULT_DASHBOARD_FILTERS,
   DRILL_DOWN_TITLES,
   formatCompactCurrency,
+  formatCompactUsd,
   getDashboardFilterOptions,
   getDrillDownTransactions,
 } from '../../utils/dashboard'
@@ -477,18 +527,36 @@ function closeDrillDown() {
   drillDown.rows = []
 }
 
+function fmtAvgDays(val) {
+  return val != null ? `${val.toFixed(1)} days` : '—'
+}
+
 const kpiCards = computed(() => {
   const k = metrics.value.kpis
   const oldest = k.oldestPending
+  const dollarIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>'
+  const clockIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>'
+  const clipIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg>'
+  const alarmIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="10"/><path d="M4 4l2.5 2.5M20 4l-2.5 2.5"/></svg>'
+  const shipIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 21l.4-2.2A2 2 0 014.4 17h15.2a2 2 0 012 1.8L22 21"/><path d="M5 17V7a2 2 0 012-2h10a2 2 0 012 2v10"/><path d="M9 5V3M15 5V3"/></svg>'
   return [
     {
-      key: 'totalValue',
+      key: 'totalValueExport',
       drillKey: 'totalValue',
-      label: 'Total Invoice Value',
-      value: formatCompactCurrency(k.totalInvoiceValue),
-      sub: 'All transactions',
+      label: 'Total Invoice Value Export',
+      value: formatCompactUsd(k.totalInvoiceValueExport),
+      sub: 'All Export transactions (USD)',
       variant: 'kpi-blue',
-      icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>',
+      icon: dollarIcon,
+    },
+    {
+      key: 'totalValueDomestic',
+      drillKey: 'totalValue',
+      label: 'Total Invoice Value Domestic',
+      value: formatCompactCurrency(k.totalInvoiceValueDomestic),
+      sub: 'All Domestic transactions (IDR)',
+      variant: 'kpi-blue',
+      icon: dollarIcon,
     },
     {
       key: 'totalCount',
@@ -497,43 +565,7 @@ const kpiCards = computed(() => {
       value: formatNumber(k.totalInvoiceCount),
       sub: `${metrics.value.activeCount} active`,
       variant: 'kpi-blue',
-      icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg>',
-    },
-    {
-      key: 'pending',
-      drillKey: 'pending',
-      label: '% Pending Approval',
-      value: `${k.pendingPercentage}%`,
-      sub: `${formatNumber(k.pendingApproval)} On Approval`,
-      variant: 'kpi-orange',
-      icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>',
-    },
-    {
-      key: 'completed',
-      drillKey: 'completed',
-      label: '% Completed',
-      value: `${k.completedPercentage}%`,
-      sub: `${formatNumber(k.completedCount)} Completed`,
-      variant: 'kpi-emerald',
-      icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>',
-    },
-    {
-      key: 'rejected',
-      drillKey: 'rejected',
-      label: '% Rejected',
-      value: `${k.rejectedPercentage}%`,
-      sub: `${formatNumber(k.rejectedCount)} Rejected`,
-      variant: 'kpi-red',
-      icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M15 9l-6 6M9 9l6 6"/></svg>',
-    },
-    {
-      key: 'avgTime',
-      drillKey: null,
-      label: 'Average Processing Time',
-      value: k.avgProcessingTime ? `${k.avgProcessingTime.toFixed(1)} days` : '—',
-      sub: 'MSCS → Treasury II',
-      variant: 'kpi-teal',
-      icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>',
+      icon: clipIcon,
     },
     {
       key: 'oldestPending',
@@ -542,7 +574,61 @@ const kpiCards = computed(() => {
       value: oldest ? `${oldest.days} days` : '—',
       sub: oldest ? oldest.customer : 'No pending invoices',
       variant: 'kpi-violet',
-      icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="10"/><path d="M4 4l2.5 2.5M20 4l-2.5 2.5"/></svg>',
+      icon: alarmIcon,
+    },
+    {
+      key: 'avgSoExportFob',
+      drillKey: null,
+      label: 'Avg Processing (SO to Treasury) - Export FOB',
+      value: fmtAvgDays(k.avgSoToTreasury.exportFob),
+      sub: 'SO Entry → Completed [Export + FOB]',
+      variant: 'kpi-teal',
+      icon: clockIcon,
+    },
+    {
+      key: 'avgSoDomFob',
+      drillKey: null,
+      label: 'Avg Processing (SO to Treasury) - Domestic FOB',
+      value: fmtAvgDays(k.avgSoToTreasury.domesticFob),
+      sub: 'SO Entry → Completed [Domestic + FOB]',
+      variant: 'kpi-teal',
+      icon: clockIcon,
+    },
+    {
+      key: 'avgSoDomCif',
+      drillKey: null,
+      label: 'Avg Processing (SO to Treasury) - Domestic CIF',
+      value: fmtAvgDays(k.avgSoToTreasury.domesticCif),
+      sub: 'SO Entry → Completed [Domestic + CIF]',
+      variant: 'kpi-teal',
+      icon: clockIcon,
+    },
+    {
+      key: 'avgBlExportFob',
+      drillKey: null,
+      label: 'Avg Processing (BL to Treasury) - Export FOB',
+      value: fmtAvgDays(k.avgBlToTreasury.exportFob),
+      sub: 'B/L Date → Completed [Export + FOB]',
+      variant: 'kpi-emerald',
+      icon: shipIcon,
+    },
+    {
+      key: 'avgBlDomFob',
+      drillKey: null,
+      label: 'Avg Processing (BL to Treasury) - Domestic FOB',
+      value: fmtAvgDays(k.avgBlToTreasury.domesticFob),
+      sub: 'B/L Date → Completed [Domestic + FOB]',
+      variant: 'kpi-emerald',
+      icon: shipIcon,
+    },
+    {
+      key: 'avgBlDomCif',
+      drillKey: null,
+      label: 'Avg Processing (BL to Treasury) - Domestic CIF',
+      value: fmtAvgDays(k.avgBlToTreasury.domesticCif),
+      sub: 'B/L Date → Completed [Domestic + CIF]',
+      variant: 'kpi-emerald',
+      icon: shipIcon,
     },
   ]
 })
@@ -711,7 +797,7 @@ function agingClass(days) {
 /* KPI Grid — stretch evenly across full width */
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 1.25rem;
   width: 100%;
 }
@@ -1081,6 +1167,90 @@ function agingClass(days) {
   margin-top: 0.125rem;
 }
 
+/* BL-to-Invoice Entry Chart */
+.bl-invoice-chart-card { min-height: 400px; }
+.bl-invoice-chart {
+  display: flex;
+  justify-content: space-around;
+  align-items: flex-end;
+  gap: 2rem;
+  padding-top: 1rem;
+}
+.bl-cat-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 1;
+  max-width: 200px;
+}
+.bl-bars-wrapper {
+  width: 100%;
+  height: 220px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.bl-bar-pair {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-end;
+  height: 100%;
+}
+.bl-bar-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100%;
+}
+.bl-bar-col .bl-bar-value {
+  font-size: 1.125rem;
+  font-weight: 800;
+  color: #000000;
+  margin-bottom: 0.25rem;
+}
+.bl-bar-col .bl-bar-value.target-value {
+  color: #64748b;
+}
+.bl-bar-col .bl-bar-track {
+  flex: 1;
+  width: 3rem;
+  display: flex;
+  align-items: flex-end;
+  background: #f3f4f6;
+  border-radius: 0.375rem 0.375rem 0 0;
+  overflow: hidden;
+}
+.bl-bar-col .bl-bar-fill {
+  width: 100%;
+  border-radius: 0.375rem 0.375rem 0 0;
+  min-height: 4px;
+  transition: height 0.3s ease;
+}
+.bl-bar-tag {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: #1a1a1a;
+  margin-top: 0.375rem;
+}
+.bl-cat-label {
+  font-size: 1rem;
+  font-weight: 800;
+  color: #000000;
+  margin-top: 0.75rem;
+  text-align: center;
+}
+.bl-achievement {
+  font-size: 1.125rem;
+  font-weight: 800;
+  margin-top: 0.25rem;
+}
+.bl-cat-count {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #1a1a1a;
+  margin-top: 0.125rem;
+}
+
 .bar-chart.horizontal {
   display: flex;
   flex-direction: column;
@@ -1202,7 +1372,7 @@ function agingClass(days) {
 }
 
 @media (max-width: 1400px) {
-  .kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .charts-grid { grid-template-columns: 1fr; }
   .charts-grid-2 { grid-template-columns: 1fr; }
   .handoff-grid { grid-template-columns: repeat(2, 1fr); }
