@@ -36,6 +36,32 @@ export const LEAD_TIME_BUCKETS = [
   { key: '10+', label: '>10', color: '#ef4444' },
 ]
 
+/** Distribution analytics buckets (calendar days). */
+export const DISTRIBUTION_BUCKETS = [
+  { key: '0-5', label: '0–5', color: '#10b981' },
+  { key: '5-10', label: '>5–10', color: '#3b82f6' },
+  { key: '10-15', label: '>10–15', color: '#6366f1' },
+  { key: '15-20', label: '>15–20', color: '#f59e0b' },
+  { key: '21-30', label: '>21–30', color: '#f97316' },
+  { key: '30+', label: '>30', color: '#ef4444' },
+]
+
+const SEGMENT_DEFS = [
+  { key: 'exportFob', label: 'Export FOB', color: '#3b82f6' },
+  { key: 'domesticFob', label: 'Domestic FOB', color: '#8b5cf6' },
+  { key: 'domesticCif', label: 'Domestic CIF', color: '#f59e0b' },
+]
+
+function getDistributionBucketKey(days) {
+  if (days == null || Number.isNaN(days)) return null
+  if (days <= 5) return '0-5'
+  if (days <= 10) return '5-10'
+  if (days <= 15) return '10-15'
+  if (days <= 20) return '15-20'
+  if (days <= 30) return '21-30'
+  return '30+'
+}
+
 export const PRIMARY_STATUSES = [
   STATUSES.NEW,
   STATUSES.DRAFT,
@@ -603,6 +629,129 @@ function buildBlToInvoiceEntryChart(transactions) {
   })
 }
 
+/**
+ * Build grouped vertical bar chart data for distribution analytics.
+ * Each bucket has counts per segment (Export FOB, Domestic FOB, Domestic CIF).
+ */
+function buildDistributionChart(transactions, getDaysFn) {
+  const data = DISTRIBUTION_BUCKETS.map((b) => ({
+    ...b,
+    segments: SEGMENT_DEFS.map((s) => ({ ...s, count: 0 })),
+  }))
+
+  transactions.forEach((tx) => {
+    const cat = getIncotermCategory(tx)
+    if (!cat) return
+    if (cat === 'domesticFob' && CIF_ONLY_CUSTOMERS.includes(tx.customer)) return
+    if (cat === 'domesticCif' && !CIF_ONLY_CUSTOMERS.includes(tx.customer)) return
+    const days = getDaysFn(tx)
+    if (days == null) return
+    const bucketKey = getDistributionBucketKey(days)
+    const bucket = data.find((b) => b.key === bucketKey)
+    if (!bucket) return
+    const seg = bucket.segments.find((s) => s.key === cat)
+    if (seg) seg.count += 1
+  })
+
+  const maxCount = Math.max(...data.flatMap((b) => b.segments.map((s) => s.count)), 1)
+  return { buckets: data, maxCount }
+}
+
+/**
+ * Top 3 customers with longest pending invoice (BL Date → Treasury completed).
+ * Grouped by incoterm segment.
+ */
+function buildTopCustomerPending(transactions, today) {
+  const pending = transactions.filter((tx) => tx.status !== STATUSES.COMPLETED)
+
+  const segments = SEGMENT_DEFS.map((segDef) => {
+    const segTxs = pending.filter((tx) => {
+      const cat = getIncotermCategory(tx)
+      if (!cat || cat !== segDef.key) return false
+      if (cat === 'domesticFob' && CIF_ONLY_CUSTOMERS.includes(tx.customer)) return false
+      if (cat === 'domesticCif' && !CIF_ONLY_CUSTOMERS.includes(tx.customer)) return false
+      return true
+    })
+
+    const customerMap = {}
+    segTxs.forEach((tx) => {
+      const cust = tx.customer || 'Unknown'
+      if (!customerMap[cust]) customerMap[cust] = { days: [], stageAgings: [] }
+      const blDays = getBlToTreasuryDays(tx, today)
+      if (blDays != null) customerMap[cust].days.push(blDays)
+      customerMap[cust].stageAgings.push(getStageAgingDays(tx, today))
+    })
+
+    const rows = Object.entries(customerMap)
+      .filter(([, v]) => v.days.length > 0)
+      .map(([customer, v]) => ({
+        customer,
+        avgTime: Math.round((v.days.reduce((a, b) => a + b, 0) / v.days.length) * 10) / 10,
+        longestStageAging: Math.max(...v.stageAgings, 0),
+      }))
+      .sort((a, b) => b.avgTime - a.avgTime)
+      .slice(0, 3)
+
+    return { ...segDef, rows }
+  })
+
+  return segments
+}
+
+/**
+ * Top 3 customers with longest pending invoice — transaction detail table.
+ * Shows individual invoices from the top 3 customers per segment.
+ */
+function buildTopCustomerTransactions(transactions, role, today) {
+  const pending = transactions.filter((tx) => tx.status !== STATUSES.COMPLETED)
+
+  const segments = SEGMENT_DEFS.map((segDef) => {
+    const segTxs = pending.filter((tx) => {
+      const cat = getIncotermCategory(tx)
+      if (!cat || cat !== segDef.key) return false
+      if (cat === 'domesticFob' && CIF_ONLY_CUSTOMERS.includes(tx.customer)) return false
+      if (cat === 'domesticCif' && !CIF_ONLY_CUSTOMERS.includes(tx.customer)) return false
+      return true
+    })
+
+    const customerMap = {}
+    segTxs.forEach((tx) => {
+      const cust = tx.customer || 'Unknown'
+      if (!customerMap[cust]) customerMap[cust] = { totalBl: 0, count: 0, txs: [] }
+      const blDays = getBlToTreasuryDays(tx, today)
+      if (blDays != null) {
+        customerMap[cust].totalBl += blDays
+        customerMap[cust].count += 1
+      }
+      customerMap[cust].txs.push(tx)
+    })
+
+    const top3Custs = Object.entries(customerMap)
+      .filter(([, v]) => v.count > 0)
+      .sort((a, b) => (b[1].totalBl / b[1].count) - (a[1].totalBl / a[1].count))
+      .slice(0, 3)
+      .map(([c]) => c)
+
+    const rows = segTxs
+      .filter((tx) => top3Custs.includes(tx.customer))
+      .map((tx) => ({
+        id: tx.id,
+        invoiceNumber: tx.invoiceNumber || tx.salesOrder || '—',
+        customer: tx.customer,
+        amount: getTransactionAmount(tx),
+        currency: tx.currency || 'IDR',
+        status: role ? getMyApprovalDisplayStatus(role, tx) : tx.status,
+        pic: getCurrentPIC(tx),
+        blToInvoiceEntry: getBlToInvoiceEntryDays(tx),
+      }))
+      .sort((a, b) => (b.blToInvoiceEntry ?? 0) - (a.blToInvoiceEntry ?? 0))
+
+    return { ...segDef, rows }
+  })
+
+  return segments
+}
+
 export function buildDashboardMetrics(transactions, role = null) {
   const today = new Date()
   const active = transactions.filter((tx) => tx.status !== STATUSES.COMPLETED)
@@ -718,6 +867,11 @@ export function buildDashboardMetrics(transactions, role = null) {
   const rejectionReasons = buildRejectionReasonDistribution(transactions)
   const rejectionTotal = rejectionReasons.reduce((sum, item) => sum + item.count, 0)
 
+  const soDistribution = buildDistributionChart(completedTxs, getSoToTreasuryDays)
+  const blDistribution = buildDistributionChart(completedTxs, getBlToTreasuryCompletedDays)
+  const topCustomerPending = buildTopCustomerPending(transactions, today)
+  const topCustomerTransactions = buildTopCustomerTransactions(transactions, role, today)
+
   const watchlist = [...transactions]
     .filter((tx) => tx.status !== STATUSES.COMPLETED && tx.status !== STATUSES.DRAFT && tx.status !== STATUSES.NEW)
     .map((tx) => ({
@@ -772,6 +926,10 @@ export function buildDashboardMetrics(transactions, role = null) {
     rejectionTotal,
     watchlist,
     activeCount: active.length,
+    soDistribution,
+    blDistribution,
+    topCustomerPending,
+    topCustomerTransactions,
   }
 }
 

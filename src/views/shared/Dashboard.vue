@@ -246,6 +246,101 @@
       </div>
     </section>
 
+    <!-- Distribution Analytics -->
+    <section class="charts-grid charts-grid-2">
+      <div class="card chart-card distribution-chart-card">
+        <h2 class="section-title">Avg Processing Time (SO Entry Date to Treasury)</h2>
+        <p class="section-subtitle">
+          Distribution of average calendar days from SO Entry Date to Completed (Archive), grouped by segment
+        </p>
+        <div class="distribution-legend">
+          <span
+            v-for="seg in metrics.soDistribution.buckets[0]?.segments || []"
+            :key="seg.key"
+            class="dist-legend-item"
+          >
+            <span class="dist-legend-swatch" :style="{ background: seg.color }"></span>
+            {{ seg.label }}
+          </span>
+        </div>
+        <div class="bar-chart vertical grouped-bar-chart">
+          <div
+            v-for="bucket in metrics.soDistribution.buckets"
+            :key="bucket.key"
+            class="grouped-bar-col"
+          >
+            <div class="grouped-bars">
+              <div
+                v-for="seg in bucket.segments"
+                :key="seg.key"
+                class="grouped-bar-item"
+                :title="`${bucket.label} days · ${seg.label}: ${seg.count} invoices`"
+              >
+                <span class="bar-value">{{ seg.count }}</span>
+                <div class="bar-track">
+                  <div
+                    class="bar-fill"
+                    :style="{
+                      height: `${(seg.count / metrics.soDistribution.maxCount) * 100}%`,
+                      background: seg.color,
+                    }"
+                  ></div>
+                </div>
+              </div>
+            </div>
+            <span class="bar-label">{{ bucket.label }}</span>
+            <span class="bar-sub">days</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card chart-card distribution-chart-card">
+        <h2 class="section-title">Avg Processing Time (BL Date to Treasury)</h2>
+        <p class="section-subtitle">
+          Distribution of average calendar days from B/L Date to Completed (Archive), grouped by segment
+        </p>
+        <div class="distribution-legend">
+          <span
+            v-for="seg in metrics.blDistribution.buckets[0]?.segments || []"
+            :key="seg.key"
+            class="dist-legend-item"
+          >
+            <span class="dist-legend-swatch" :style="{ background: seg.color }"></span>
+            {{ seg.label }}
+          </span>
+        </div>
+        <div class="bar-chart vertical grouped-bar-chart">
+          <div
+            v-for="bucket in metrics.blDistribution.buckets"
+            :key="bucket.key"
+            class="grouped-bar-col"
+          >
+            <div class="grouped-bars">
+              <div
+                v-for="seg in bucket.segments"
+                :key="seg.key"
+                class="grouped-bar-item"
+                :title="`${bucket.label} days · ${seg.label}: ${seg.count} invoices`"
+              >
+                <span class="bar-value">{{ seg.count }}</span>
+                <div class="bar-track">
+                  <div
+                    class="bar-fill"
+                    :style="{
+                      height: `${(seg.count / metrics.blDistribution.maxCount) * 100}%`,
+                      background: seg.color,
+                    }"
+                  ></div>
+                </div>
+              </div>
+            </div>
+            <span class="bar-label">{{ bucket.label }}</span>
+            <span class="bar-sub">days</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- Processing Time: BL Date to Invoice Entry Date -->
     <section class="card chart-card bl-invoice-chart-card">
       <h2 class="section-title">Processing Time (BL Date to Invoice Entry Date)</h2>
@@ -295,96 +390,93 @@
       </div>
     </section>
 
-    <!-- Customers / PIC -->
-    <section class="charts-grid charts-grid-2">
-      <div class="card chart-card">
-        <h2 class="section-title">Top 10 Customers with Aging &gt; 30 days</h2>
-        <div v-if="metrics.topAgingCustomers.length" class="bar-chart horizontal">
-          <div
-            v-for="item in metrics.topAgingCustomers"
-            :key="item.customer"
-            class="h-bar-row"
-          >
-            <span class="h-bar-label" :title="item.customer">{{ item.customer }}</span>
-            <div class="h-bar-track">
-              <div
-                class="h-bar-fill red"
-                :style="{ width: `${(item.value / metrics.maxAgingCustomer) * 100}%` }"
-              ></div>
-            </div>
-            <span class="h-bar-value">{{ formatCompactCurrency(item.value) }}</span>
+    <!-- Top 3 Customers with Longest Pending Invoice -->
+    <section class="card top-customer-card">
+      <h2 class="section-title">Top 3 Customers with Longest Pending Invoice</h2>
+      <p class="section-subtitle">
+        Average processing time from BL Date to Completed, grouped by segment
+      </p>
+      <div class="segment-tables">
+        <div
+          v-for="seg in metrics.topCustomerPending"
+          :key="seg.key"
+          class="segment-table-block"
+        >
+          <h3 class="segment-heading" :style="{ color: seg.color }">{{ seg.label }}</h3>
+          <div class="table-wrapper">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Customer</th>
+                  <th>Average Time</th>
+                  <th>Longest Stage Aging</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="row in seg.rows" :key="row.customer">
+                  <td>{{ row.customer }}</td>
+                  <td>{{ row.avgTime }} cal days</td>
+                  <td>
+                    <span class="aging-badge" :class="agingClass(row.longestStageAging)">
+                      {{ row.longestStageAging }} cal days
+                    </span>
+                  </td>
+                </tr>
+                <tr v-if="!seg.rows.length">
+                  <td colspan="3" class="empty-row">No pending invoices in this segment</td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         </div>
-        <p v-else class="empty-chart">No customers with aging over 30 days</p>
-      </div>
-
-      <div class="card chart-card">
-        <h2 class="section-title">Pending by PIC</h2>
-        <div v-if="metrics.pendingByPic.length" class="bar-chart horizontal">
-          <div
-            v-for="item in metrics.pendingByPic"
-            :key="item.pic"
-            class="h-bar-row"
-          >
-            <span class="h-bar-label">{{ item.pic }}</span>
-            <div class="h-bar-track">
-              <div
-                class="h-bar-fill purple"
-                :style="{ width: `${(item.count / metrics.maxPendingPic) * 100}%` }"
-              ></div>
-            </div>
-            <span class="h-bar-value">{{ item.count }}</span>
-          </div>
-        </div>
-        <p v-else class="empty-chart">No pending invoices</p>
       </div>
     </section>
 
-    <!-- Critical Invoice Watchlist -->
+    <!-- Top 3 Customers with Longest Pending Invoice — Transaction Detail -->
     <section class="card watchlist-card watchlist-fill">
-      <h2 class="section-title">Critical Invoice Watchlist</h2>
-      <div class="table-wrapper">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>Invoice</th>
-              <th>Customer</th>
-              <th>Invoice Amount</th>
-              <th>Status</th>
-              <th>Current PIC</th>
-              <th>Stage Aging</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="row in metrics.watchlist" :key="row.id">
-              <td>
-                <router-link :to="`/transaction/${row.id}`" class="invoice-link">
-                  {{ row.invoiceNumber }}
-                </router-link>
-              </td>
-              <td>{{ row.customer }}</td>
-              <td class="amount-cell">{{ formatCurrency(row.amount, row.currency) }}</td>
-              <td><StatusBadge :status="row.status" /></td>
-              <td><span class="pic-badge">{{ row.pic }}</span></td>
-              <td>
-                <span class="aging-badge" :class="agingClass(row.agingDays)">
-                  {{ row.agingDays > 0 ? `${row.agingDays} days` : 'On track' }}
-                </span>
-              </td>
-              <td>
-                <router-link :to="`/transaction/${row.id}`" class="action-btn" title="View detail">
-                  <svg viewBox="0 0 20 20" fill="currentColor">
-                    <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z"/>
-                  </svg>
-                </router-link>
-              </td>
-            </tr>
-            <tr v-if="!metrics.watchlist.length">
-              <td colspan="7" class="empty-row">No critical invoices at this time</td>
-            </tr>
-          </tbody>
-        </table>
+      <h2 class="section-title">Top 3 Customers with Longest Pending Invoice — Transactions</h2>
+      <p class="section-subtitle">
+        Detailed transaction view for the top 3 customers per segment
+      </p>
+      <div class="segment-tables">
+        <div
+          v-for="seg in metrics.topCustomerTransactions"
+          :key="seg.key"
+          class="segment-table-block"
+        >
+          <h3 class="segment-heading" :style="{ color: seg.color }">{{ seg.label }}</h3>
+          <div class="table-wrapper">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Invoice</th>
+                  <th>Customer</th>
+                  <th>Invoice Amount</th>
+                  <th>Status</th>
+                  <th>Current PIC</th>
+                  <th>Avg Processing Time (BL → Invoice Entry)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="row in seg.rows" :key="row.id">
+                  <td>
+                    <router-link :to="`/transaction/${row.id}`" class="invoice-link">
+                      {{ row.invoiceNumber }}
+                    </router-link>
+                  </td>
+                  <td>{{ row.customer }}</td>
+                  <td class="amount-cell">{{ formatCurrency(row.amount, row.currency) }}</td>
+                  <td><StatusBadge :status="row.status" /></td>
+                  <td><span class="pic-badge">{{ row.pic }}</span></td>
+                  <td>{{ row.blToInvoiceEntry != null ? `${row.blToInvoiceEntry} cal days` : '—' }}</td>
+                </tr>
+                <tr v-if="!seg.rows.length">
+                  <td colspan="6" class="empty-row">No pending invoices in this segment</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -1365,6 +1457,80 @@ function agingClass(days) {
   font-weight: 600;
   padding: 2rem !important;
 }
+
+/* Distribution / Grouped Bar Charts */
+.distribution-chart-card { min-height: 420px; }
+.distribution-legend {
+  display: flex;
+  gap: 1.25rem;
+  margin-bottom: 1rem;
+}
+.dist-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: #000000;
+}
+.dist-legend-swatch {
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 0.2rem;
+  flex-shrink: 0;
+}
+.grouped-bar-chart {
+  height: 260px;
+}
+.grouped-bar-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 1;
+  height: 100%;
+}
+.grouped-bars {
+  display: flex;
+  gap: 0.25rem;
+  align-items: flex-end;
+  flex: 1;
+  width: 100%;
+  justify-content: center;
+}
+.grouped-bar-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 0 1 1.5rem;
+  height: 100%;
+}
+.grouped-bar-item .bar-value {
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: #000000;
+  margin-bottom: 0.125rem;
+}
+.grouped-bar-item .bar-track {
+  flex: 1;
+  width: 100%;
+  max-width: 1.5rem;
+}
+
+/* Segment Tables */
+.segment-tables {
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+}
+.segment-table-block {
+  min-width: 0;
+}
+.segment-heading {
+  font-size: 1.0625rem;
+  font-weight: 800;
+  margin: 0 0 0.75rem;
+}
+.top-customer-card { min-height: 280px; }
 
 .watchlist-card :deep(.status-badge) {
   font-size: 0.8125rem;
